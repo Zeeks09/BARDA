@@ -747,14 +747,17 @@ input,select,textarea{width:100%;min-height:44px;border:2px solid var(--line);bo
 <body>
 <div id="login"><form id="lfrm">
 <h1>BARDA <span>·</span> COMANDAS</h1>
+<button type="button" id="lgoogle" style="width:100%;min-height:54px;background:#fff;color:#1f1f1f;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;gap:10px;font-size:18px;font-weight:700;margin:6px 0 4px"><svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-5 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-10l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>Entrar con Google</button>
+<div id="lerr"></div>
+<details id="lalt" style="margin-top:8px"><summary style="cursor:pointer;color:var(--mut);font-weight:700;min-height:32px">Entrar con mail y contraseña</summary>
 <p id="lsub" style="margin:0 0 4px;color:var(--mut);font-weight:600">Entrá con tu mail.</p>
 <label for="lmail">Mail</label>
-<input id="lmail" type="email" autocomplete="username" required>
+<input id="lmail" type="email" autocomplete="username">
 <label for="lpass">Contraseña</label>
-<input id="lpass" type="password" autocomplete="current-password" minlength="8" required>
-<div id="lerr"></div>
+<input id="lpass" type="password" autocomplete="current-password" minlength="8">
 <div class="acts"><button class="add" type="submit" id="lbtn">ENTRAR</button></div>
 <button type="button" class="lk" id="lmodo">Es la primera vez: crear mi contraseña</button>
+</details>
 </form></div>
 
 <header class="wrap">
@@ -1102,9 +1105,10 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ses)load(
 
 function setModo(m){modo=m;$('#lbtn').textContent=m==='entrar'?'ENTRAR':'CREAR MI CONTRASEÑA';$('#lmodo').textContent=m==='entrar'?'Es la primera vez: crear mi contraseña':'Ya tengo contraseña: entrar';
   $('#lsub').textContent=m==='entrar'?'Entrá con tu mail.':'Elegí una contraseña de 8 caracteres o más.';$('#lpass').autocomplete=m==='entrar'?'current-password':'new-password';$('#lerr').textContent=''}
+$('#lgoogle').onclick=()=>{$('#lerr').textContent='Abriendo Google…';location.href=AUTH+'authorize?provider=google&redirect_to='+encodeURIComponent(location.origin+location.pathname)};
 $('#lmodo').onclick=()=>setModo(modo==='entrar'?'crear':'entrar');
 $('#lfrm').addEventListener('submit',async e=>{
-  e.preventDefault();const mail=$('#lmail').value.trim().toLowerCase(),pass=$('#lpass').value;$('#lbtn').disabled=true;$('#lerr').textContent=modo==='entrar'?'Entrando…':'Creando tu cuenta…';
+  e.preventDefault();const mail=$('#lmail').value.trim().toLowerCase(),pass=$('#lpass').value;if(!mail||pass.length<8){$('#lerr').textContent='Poné tu mail y una contraseña de 8 caracteres o más.';return}$('#lbtn').disabled=true;$('#lerr').textContent=modo==='entrar'?'Entrando…':'Creando tu cuenta…';
   try{
     if(modo==='crear'){
       const ok=await(await fetch(URL_+'barda_permitido',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({p_email:mail})})).json();
@@ -1186,7 +1190,8 @@ $('#fmv').addEventListener('submit',async e=>{e.preventDefault();const a=$('#mfe
 render();
 ls.set('barda-pin',null);$('#lmail').value=ls.get('barda-mail')||'';try{ses=JSON.parse(ls.get('barda-ses')||'null')}catch(e){ses=null}if(ses)start();
 // vuelta del mail de confirmación
-if(/access_token=/.test(location.hash)){const h=new URLSearchParams(location.hash.slice(1));guardarSes({access_token:h.get('access_token'),refresh_token:h.get('refresh_token'),expires_in:+h.get('expires_in')||3600});history.replaceState(null,'',location.pathname);start()}
+if(/access_token=/.test(location.hash)){const h=new URLSearchParams(location.hash.slice(1));guardarSes({access_token:h.get('access_token'),refresh_token:h.get('refresh_token'),expires_in:+h.get('expires_in')||3600});history.replaceState(null,'',location.pathname);rpc('barda_listar',{p_fecha:fecha}).then(()=>start()).catch(e=>{if(e.pin){ses=null;ls.set('barda-ses',null);$('#lerr').textContent='Ese Gmail no tiene acceso a la app de Barda.'}else start()})}
+else if(/error_description=/.test(location.hash)){$('#lerr').textContent='Google no dejó entrar: '+decodeURIComponent((location.hash.match(/error_description=([^&]*)/)||[])[1]||'').replace(/\+/g,' ');history.replaceState(null,'',location.pathname)}
 }
 </script>
 </body>
