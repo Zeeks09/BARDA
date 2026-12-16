@@ -1211,7 +1211,7 @@ $('#mcopy').onclick=async()=>{
       mRows[f]=await rpc('barda_menu_guardar',{p:{...r,fecha:f}})}
     renderMenuSem();setStatus('Listo: copié los platos de la semana anterior. Revisalos y prendé los días.')}catch(e){setStatus('No se pudo copiar la semana.')}
 };
-$('#mlink').onclick=async()=>{const t='¡Hola! Pedí tu Barda acá, elegís el día y lo que quieras 👇\nhttps://barda.neuzeker.com/pedir';
+$('#mlink').onclick=async()=>{const t='¡Hola! Pedí tu Barda acá, elegís el día y lo que quieras 👇\nhttp://barda.neuzeker.com/pedir';
   try{await navigator.clipboard.writeText(t);setStatus('Link copiado. Pegalo en WhatsApp.')}catch(e){prompt('Copiá este mensaje:',t)}};
 
 let webDesde=null,webVistos=new Set();
