@@ -709,6 +709,26 @@ nav button[aria-current=page]{background:var(--cr);color:var(--g)}
 .empty{background:rgba(0,0,0,.2);border-radius:14px;padding:22px;text-align:center;color:#d7e4dd}
 .mini{min-height:38px;font-size:14px;background:transparent;color:var(--mut);padding:0 8px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:12px}
+.web{display:inline-block;background:#7CC4EE;color:#014D3D;font:800 12px Barlow,sans-serif;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+#aviso{display:none;position:sticky;top:0;z-index:20;background:var(--or);color:#fff;border-radius:14px;padding:12px 14px;margin:0 0 10px;font-weight:700;cursor:pointer;box-shadow:0 6px 18px #0004}
+#aviso small{display:block;font-weight:600;opacity:.9}
+.md{background:var(--card);color:var(--ink);border-radius:14px;padding:12px 14px;margin-bottom:10px;border:3px solid transparent}
+.md.on{border-color:var(--or)}
+.md .mh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.md .mh b{font:900 24px/1 'Barlow Condensed',sans-serif;text-transform:uppercase}
+.md .mh small{display:block;font:600 13px Barlow,sans-serif;color:var(--mut);text-transform:none}
+.sw{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;color:var(--mut);margin:0;cursor:pointer}
+.sw input{width:22px;height:22px;min-height:0;accent-color:var(--or)}
+.md .body{margin-top:6px}
+.md.off .body{display:none}
+.md.off{padding:10px 14px}
+.three{display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:8px}
+.tchk{display:flex;gap:8px;flex-wrap:wrap;align-items:center;min-height:44px}
+.tchk label{display:flex;gap:6px;align-items:center;margin:0;color:var(--ink);font-size:15px}
+.tchk input{flex:0 0 20px;width:20px;height:20px;min-height:0;padding:0;margin:0;accent-color:var(--g)}
+.wk{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.wk b{flex:1;text-align:center;color:var(--cr);font:800 20px 'Barlow Condensed',sans-serif}
+.wk button{min-height:44px;min-width:48px;border-radius:12px;background:rgba(0,0,0,.25);color:var(--cr);font-weight:800;font-size:20px}
 .kpi{background:var(--card);color:var(--ink);border-radius:14px;padding:12px 14px}
 .kpi span{display:block;font-size:14px;color:var(--mut);font-weight:600}.kpi b{font-family:'Barlow Condensed';font-size:38px;font-weight:900;line-height:1}
 .kpi.acc{background:var(--or);color:var(--dk)}.kpi.acc span{color:var(--dk)}
@@ -770,11 +790,19 @@ input,select,textarea{width:100%;min-height:44px;border:2px solid var(--line);bo
 </header>
 
 <main class="wrap">
-<nav><button data-v="pedidos" aria-current="page">Pedidos</button><button data-v="prod">Producción</button><button data-v="rep">Reparto</button><button data-v="cli">Clientes</button><button data-v="num">Números</button><button data-v="stk">Stock</button><button data-v="gas">Gastos</button></nav>
+<div id="aviso" role="alert"></div>
+<nav><button data-v="pedidos" aria-current="page">Pedidos</button><button data-v="menu">Menú</button><button data-v="prod">Producción</button><button data-v="rep">Reparto</button><button data-v="cli">Clientes</button><button data-v="num">Números</button><button data-v="stk">Stock</button><button data-v="gas">Gastos</button></nav>
 <section id="v-pedidos" class="view on">
 <div class="big"><button class="add" id="nuevo">+ NUEVO PEDIDO</button></div>
 <div class="big" style="justify-content:flex-end;margin-top:-6px"><button class="ghost" id="mover" style="min-height:40px;font-size:14px">Pasar este turno a otro día</button></div>
 <div id="lista"></div>
+</section>
+<section id="v-menu" class="view">
+<div class="big"><button class="add" id="mlink" style="flex-basis:100%">COPIAR LINK PARA CLIENTES</button></div>
+<div class="note" style="color:#cfe0d8;margin:-4px 0 12px">Prendé los días que toman pedidos y cargá el plato. El Bowl Barda sale todos los días y el bowl del día se pone solo según el día. Los clientes piden en <b style="color:#fff">barda.neuzeker.com/pedir</b>.</div>
+<div class="wk"><button id="mprev" aria-label="Semana anterior">‹</button><b id="mtit"></b><button id="mnext" aria-label="Semana siguiente">›</button></div>
+<div id="mdias"></div>
+<div class="big"><button class="ghost" id="mcopy" style="flex-basis:100%">Copiar platos de la semana anterior</button></div>
 </section>
 <section id="v-prod" class="view">
 <div class="kpis" id="kpis"></div>
@@ -903,7 +931,7 @@ function render(){
   document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===turno));
   const L=cur();
   $('#lista').innerHTML=L.length?L.map(o=>`<article class="card" data-id="${esc(o.id)}">
-<div class="ch"><div class="num">${esc(o.num)}</div><div class="who"><b>${esc(o.cliente)}</b><small>${esc(o.dir||'Sin dirección')}${o.tel?' · '+esc(o.tel):''}</small></div><div class="tot">${money(o.total)}<br><button class="pill ${o.cobrado?'paid':'unpaid'}" data-a="cob">${o.cobrado?'Cobrado':'A cobrar'} · ${esc(o.pago)}</button></div></div>
+<div class="ch"><div class="num">${esc(o.num)}</div><div class="who"><b>${esc(o.cliente)}</b>${o.origen==='web'?'<span class="web">WEB</span>':''}<small>${esc(o.dir||'Sin dirección')}${o.tel?' · '+esc(o.tel):''}</small></div><div class="tot">${money(o.total)}<br><button class="pill ${o.cobrado?'paid':'unpaid'}" data-a="cob">${o.cobrado?'Cobrado':'A cobrar'} · ${esc(o.pago)}</button></div></div>
 <ul class="items">${(o.items||[]).map(i=>`<li><b>${esc(i.cant)}×</b>${esc(i.prod)}${i.op?' · '+esc(i.op):''}</li>`).join('')}</ul>
 ${o.nota?`<div class="note">${esc(o.nota)}</div>`:''}
 <div class="row" style="margin-top:8px">${ESTADOS.map(e=>`<button class="pill ${o.estado===e?'on':''}" data-a="est" data-e="${e}">${e}</button>`).join('')}</div>
@@ -1099,7 +1127,7 @@ $('#reparto').addEventListener('click',async e=>{const b=e.target.closest('butto
   const txt=b.dataset.w==='camino'?`¡Hola ${nom}! Tu pedido de Barda ya está en camino 🛵\n${it}\n${cobro}`:`¡Hola ${nom}! Estoy en la puerta con tu pedido de Barda 🛎️\n${cobro}`;
   window.open('https://wa.me/'+waNum(o.tel)+'?text='+encodeURIComponent(txt),'_blank');
   if(b.dataset.w==='camino'&&o.estado!=='En camino'&&o.estado!=='Entregado'){o.estado='En camino';render();try{await rpc('barda_guardar',{p:{id:o.id,estado:'En camino'}})}catch(err){}}});
-function start(){loadCli();$('#login').style.display='none';clearInterval(poll);load();poll=setInterval(()=>{if(!document.hidden&&!$('#dlg').open)load(true)},10000)}
+function start(){loadCli();$('#login').style.display='none';clearInterval(poll);load();poll=setInterval(()=>{if(!document.hidden&&!$('#dlg').open)load(true);if(!document.hidden)chkWeb()},10000);chkWeb()}
 function logout(msg){clearInterval(poll);if(ses&&!msg)fetch(AUTH+'logout',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+ses.at}}).catch(()=>{});ses=null;ls.set('barda-ses',null);ls.set('barda-pin',null);docs=[];render();$('#login').style.display='flex';$('#lerr').textContent=msg||'';$('#lpass').value=''}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ses)load(true)});
 
@@ -1128,7 +1156,77 @@ $('#salir').onclick=()=>logout();
 
 $('#fecha').addEventListener('change',e=>{$('#rbox').style.display='none';lastRoute=null;fecha=e.target.value||today();docs=[];render();load()});
 document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{turno=b.dataset.t;ls.set('barda-turno',turno);render()});
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.removeAttribute('aria-current'));b.setAttribute('aria-current','page');document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));if(b.dataset.v==='cli')loadCli();if(b.dataset.v==='num'&&!$('#nd').value)setPer('sem');else if(b.dataset.v==='num')loadNum();if(b.dataset.v==='stk')loadStk();if(b.dataset.v==='gas'){if(!$('#gd').value)gPer('mes');else loadGas()}});
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.removeAttribute('aria-current'));b.setAttribute('aria-current','page');document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));if(b.dataset.v==='cli')loadCli();if(b.dataset.v==='num'&&!$('#nd').value)setPer('sem');else if(b.dataset.v==='num')loadNum();if(b.dataset.v==='stk')loadStk();if(b.dataset.v==='menu')loadMenu();if(b.dataset.v==='gas'){if(!$('#gd').value)gPer('mes');else loadGas()}});
+
+
+/* ===== MENÚ SEMANAL Y PEDIDOS WEB ===== */
+const BOWL_DIA=['','Bowl Neuquén','Bowl Limay','Bowl Confluencia','Bowl Aluminé','Bowl Pulmarí',''];
+const DNOM=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const lunes=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+let mWeek=null,mRows={};
+function semana(){return[...Array(7)].map((_,i)=>{const d=new Date(mWeek);d.setDate(d.getDate()+i);return d})}
+async function loadMenu(){
+  if(!mWeek){const t=new Date();mWeek=lunes(t);if(t.getDay()===6||t.getDay()===0)mWeek.setDate(mWeek.getDate()+7)}
+  const D=semana();$('#mtit').textContent=`${D[0].getDate()}/${D[0].getMonth()+1} al ${D[6].getDate()}/${D[6].getMonth()+1}`;
+  $('#mdias').innerHTML='<div class="empty">Cargando…</div>';
+  try{const R=await rpc('barda_menu_listar',{p_desde:iso(D[0]),p_hasta:iso(D[6])})||[];mRows={};R.forEach(r=>mRows[r.fecha]=r)}
+  catch(e){$('#mdias').innerHTML='<div class="empty">No se pudo cargar el menú.</div>';return}
+  renderMenuSem();
+}
+function renderMenuSem(){
+  const hoy=iso(new Date());
+  $('#mdias').innerHTML=semana().map(d=>{const f=iso(d),r=mRows[f]||{fecha:f,habilitado:false,plato:'',plato_ings:'',plato_precio:12500,turnos:['Mediodía'],cierre:'10:00:00'};
+    const on=!!mRows[f]&&r.habilitado,bd=BOWL_DIA[d.getDay()],past=f<hoy;
+    return `<div class="md ${on?'on':'off'}" data-f="${f}">
+    <div class="mh"><b>${DNOM[d.getDay()]} ${d.getDate()}/${d.getMonth()+1}<small>${bd?'Bowl Barda + '+esc(bd):'Bowl Barda'}${past?' · ya pasó':''}</small></b>
+    <label class="sw"><input type="checkbox" data-k="hab" ${on?'checked':''}>${on?'Abierto':'Cerrado'}</label></div>
+    <div class="body">
+      <label>Plato del día</label><input data-k="plato" value="${esc(r.plato)}" placeholder="Ej.: Pastel de papa (vacío = sin plato del día)">
+      <label>Ingredientes que el cliente puede sacar (separados por coma)</label><input data-k="ings" value="${esc(r.plato_ings)}" placeholder="Ej.: Carne picada, Papa, Huevo, Aceitunas">
+      <div class="three"><div><label>Precio plato</label><input data-k="precio" type="number" inputmode="numeric" value="${esc(r.plato_precio)}"></div>
+      <div><label>Cierra a las</label><input data-k="cierre" type="time" value="${esc(String(r.cierre).slice(0,5))}"></div>
+      <div><label>Turnos</label><div class="tchk"><label><input type="checkbox" data-k="tm" ${r.turnos.includes('Mediodía')?'checked':''}>Med.</label><label><input type="checkbox" data-k="tn" ${r.turnos.includes('Noche')?'checked':''}>Noche</label></div></div></div>
+      <div class="row" style="justify-content:space-between;margin-top:8px;align-items:center"><span class="note" data-k="msg"></span><button class="add" data-k="save" style="min-height:44px;padding:0 18px">GUARDAR</button></div>
+    </div></div>`}).join('');
+  document.querySelectorAll('.md').forEach(card=>{
+    const q=k=>card.querySelector(`[data-k="${k}"]`),f=card.dataset.f;
+    const guardar=async()=>{
+      const tur=[q('tm').checked&&'Mediodía',q('tn').checked&&'Noche'].filter(Boolean);
+      if(!tur.length){q('msg').textContent='Elegí al menos un turno.';return}
+      q('save').disabled=true;q('msg').textContent='Guardando…';
+      try{const r=await rpc('barda_menu_guardar',{p:{fecha:f,habilitado:q('hab').checked,plato:q('plato').value.trim(),plato_ings:q('ings').value.trim(),plato_precio:+q('precio').value||12500,turnos:tur,cierre:q('cierre').value||'10:00'}});
+        mRows[f]=r;card.className='md '+(r.habilitado?'on':'off');q('hab').parentNode.lastChild.textContent=r.habilitado?'Abierto':'Cerrado';q('msg').textContent='Guardado ✓'}
+      catch(e){q('msg').textContent='No se pudo guardar.'}finally{q('save').disabled=false}};
+    q('save').onclick=guardar;q('hab').onchange=()=>{card.className='md '+(q('hab').checked?'on':'off');guardar()};
+    card.querySelectorAll('input:not([data-k=hab])').forEach(i=>i.addEventListener('input',()=>q('msg').textContent='Sin guardar'));
+  });
+}
+$('#mprev').onclick=()=>{mWeek.setDate(mWeek.getDate()-7);loadMenu()};
+$('#mnext').onclick=()=>{mWeek.setDate(mWeek.getDate()+7);loadMenu()};
+$('#mcopy').onclick=async()=>{
+  const D=semana(),a=new Date(D[0]);a.setDate(a.getDate()-7);const b=new Date(D[6]);b.setDate(b.getDate()-7);
+  try{const R=await rpc('barda_menu_listar',{p_desde:iso(a),p_hasta:iso(b)})||[];
+    if(!R.length){setStatus('La semana anterior no tiene menú cargado.');return}
+    for(const r of R){const d=new Date(r.fecha+'T12:00');d.setDate(d.getDate()+7);const f=iso(d);if(mRows[f])continue;
+      mRows[f]=await rpc('barda_menu_guardar',{p:{...r,fecha:f}})}
+    renderMenuSem();setStatus('Listo: copié los platos de la semana anterior. Revisalos y prendé los días.')}catch(e){setStatus('No se pudo copiar la semana.')}
+};
+$('#mlink').onclick=async()=>{const t='¡Hola! Pedí tu Barda acá, elegís el día y lo que quieras 👇\nhttps://barda.neuzeker.com/pedir';
+  try{await navigator.clipboard.writeText(t);setStatus('Link copiado. Pegalo en WhatsApp.')}catch(e){prompt('Copiá este mensaje:',t)}};
+
+let webDesde=null,webVistos=new Set();
+async function chkWeb(){
+  if(!webDesde)webDesde=new Date(Date.now()-60000).toISOString();
+  try{const R=await rpc('barda_web_nuevos',{p_desde:webDesde})||[];const nuevos=R.filter(r=>!webVistos.has(r.id));
+    if(!nuevos.length)return;nuevos.forEach(r=>webVistos.add(r.id));
+    const r=nuevos[nuevos.length-1];const av=$('#aviso');
+    av.innerHTML=`🔔 ${nuevos.length>1?nuevos.length+' pedidos web nuevos':'Nuevo pedido web'}: N° ${esc(r.num)} · ${esc(r.cliente)}<small>${dmy(r.fecha)} · ${esc(r.turno)} · ${money(r.total)} — tocá para verlo</small>`;
+    av.style.display='block';try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
+    try{const c=new AudioContext(),o=c.createOscillator(),g=c.createGain();o.frequency.value=880;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.2,c.currentTime);o.start();o.stop(c.currentTime+.25)}catch(e){}
+    av.onclick=()=>{av.style.display='none';fecha=r.fecha;turno=r.turno;$('#fecha').value=fecha;ls.set('barda-turno',turno);document.querySelector('nav button[data-v=pedidos]').click();docs=[];render();load()};
+    if(fecha===r.fecha)load(true);
+  }catch(e){}
+}
 
 function itRow(i={prod:'Plato de fondo',op:'',cant:1}){
   const d=document.createElement('div');d.className='it';
