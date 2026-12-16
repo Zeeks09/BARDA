@@ -1164,6 +1164,14 @@ const BOWL_DIA=['','Bowl Neuquén','Bowl Limay','Bowl Confluencia','Bowl Alumin�
 const DNOM=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
 const lunes=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
 let mWeek=null,mRows={};
+function parseVars(t){const G=[];let g=null;
+  t.split('\n').map(l=>l.trim()).filter(Boolean).forEach(l=>{
+    if(/:$/.test(l)){g={titulo:l.slice(0,-1).trim(),ops:[]};G.push(g);return}
+    if(!g){g={titulo:'Variante',ops:[]};G.push(g)}
+    const pr=l.split(',').map(x=>x.trim());const o={n:pr[0]};
+    pr.slice(1).forEach(x=>{if(/^veg/i.test(x))o.veg=true;else if(/\d/.test(x))o.kcal=+x.replace(/\D/g,'')});g.ops.push(o)});
+  return G.filter(g=>g.ops.length)}
+function varsTxt(G){return(Array.isArray(G)?G:[]).map(g=>g.titulo+':\n'+g.ops.map(o=>[o.n,o.kcal||'',o.veg?'veg':''].filter(Boolean).join(', ')).join('\n')).join('\n')}
 function semana(){return[...Array(7)].map((_,i)=>{const d=new Date(mWeek);d.setDate(d.getDate()+i);return d})}
 async function loadMenu(){
   if(!mWeek){const t=new Date();mWeek=lunes(t);if(t.getDay()===6||t.getDay()===0)mWeek.setDate(mWeek.getDate()+7)}
@@ -1182,8 +1190,11 @@ function renderMenuSem(){
     <label class="sw"><input type="checkbox" data-k="hab" ${on?'checked':''}>${on?'Abierto':'Cerrado'}</label></div>
     <div class="body">
       <label>Plato del día</label><input data-k="plato" value="${esc(r.plato)}" placeholder="Ej.: Pastel de papa (vacío = sin plato del día)">
+      <label>Descripción (opcional)</label><input data-k="desc" value="${esc(r.plato_desc||'')}" placeholder="Ej.: Vegetales asados: berenjena, zucchini, morrón y cebolla.">
+      <label>Variantes que elige el cliente (una por línea)</label><textarea data-k="vars" rows="4" placeholder="Relleno:&#10;De carne, 700&#10;De lentejas, 620, veg">${esc(varsTxt(r.variantes))}</textarea>
+      <div class="note" style="margin-top:2px">Formato: <b>nombre, kcal, veg</b>. Para dos elecciones (ej. sorrentinos) poné un título con dos puntos antes de cada grupo: <i>Relleno:</i> … <i>Salsa:</i> …</div>
       <label>Ingredientes que el cliente puede sacar (separados por coma)</label><input data-k="ings" value="${esc(r.plato_ings)}" placeholder="Ej.: Carne picada, Papa, Huevo, Aceitunas">
-      <div class="three"><div><label>Precio plato</label><input data-k="precio" type="number" inputmode="numeric" value="${esc(r.plato_precio)}"></div>
+      <div class="three"><div><label>Precio · gramos</label><div style="display:flex;gap:4px"><input data-k="precio" type="number" inputmode="numeric" value="${esc(r.plato_precio)}" aria-label="Precio plato"><input data-k="gramos" type="number" inputmode="numeric" value="${esc(r.plato_gramos||560)}" aria-label="Gramos" style="max-width:70px"></div></div>
       <div><label>Cierra a las</label><input data-k="cierre" type="time" value="${esc(String(r.cierre).slice(0,5))}"></div>
       <div><label>Turnos</label><div class="tchk"><label><input type="checkbox" data-k="tm" ${r.turnos.includes('Mediodía')?'checked':''}>Med.</label><label><input type="checkbox" data-k="tn" ${r.turnos.includes('Noche')?'checked':''}>Noche</label></div></div></div>
       <div class="row" style="justify-content:space-between;margin-top:8px;align-items:center"><span class="note" data-k="msg"></span><button class="add" data-k="save" style="min-height:44px;padding:0 18px">GUARDAR</button></div>
@@ -1194,11 +1205,11 @@ function renderMenuSem(){
       const tur=[q('tm').checked&&'Mediodía',q('tn').checked&&'Noche'].filter(Boolean);
       if(!tur.length){q('msg').textContent='Elegí al menos un turno.';return}
       q('save').disabled=true;q('msg').textContent='Guardando…';
-      try{const r=await rpc('barda_menu_guardar',{p:{fecha:f,habilitado:q('hab').checked,plato:q('plato').value.trim(),plato_ings:q('ings').value.trim(),plato_precio:+q('precio').value||12500,turnos:tur,cierre:q('cierre').value||'10:00'}});
+      try{const r=await rpc('barda_menu_guardar',{p:{fecha:f,habilitado:q('hab').checked,plato:q('plato').value.trim(),plato_ings:q('ings').value.trim(),plato_precio:+q('precio').value||12500,plato_desc:q('desc').value.trim(),plato_gramos:+q('gramos').value||560,variantes:parseVars(q('vars').value),turnos:tur,cierre:q('cierre').value||'10:00'}});
         mRows[f]=r;card.className='md '+(r.habilitado?'on':'off');q('hab').parentNode.lastChild.textContent=r.habilitado?'Abierto':'Cerrado';q('msg').textContent='Guardado ✓'}
       catch(e){q('msg').textContent='No se pudo guardar.'}finally{q('save').disabled=false}};
     q('save').onclick=guardar;q('hab').onchange=()=>{card.className='md '+(q('hab').checked?'on':'off');guardar()};
-    card.querySelectorAll('input:not([data-k=hab])').forEach(i=>i.addEventListener('input',()=>q('msg').textContent='Sin guardar'));
+    card.querySelectorAll('input:not([data-k=hab]),textarea').forEach(i=>i.addEventListener('input',()=>q('msg').textContent='Sin guardar'));
   });
 }
 $('#mprev').onclick=()=>{mWeek.setDate(mWeek.getDate()-7);loadMenu()};

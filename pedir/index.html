@@ -47,6 +47,16 @@ h2 span{color:var(--n)}
 .sin{border-top:2px dashed var(--line);padding:10px 12px 12px;display:none}
 .card.on .sin{display:block}
 .card.on{border-color:var(--v)}
+.vars{border-top:2px dashed var(--line);padding:10px 12px 6px}
+.vars>small{display:block;font-weight:700;color:var(--v);margin-bottom:4px}
+.vrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px dotted var(--line)}
+.vrow:last-child{border-bottom:0}
+.vrow b{display:block;font:800 19px/1.1 'Barlow Condensed',Barlow,sans-serif;color:var(--v)}
+.vrow span{font-size:13px;color:var(--mut)}
+.vrow.on b{color:var(--n)}
+.price small{font:600 13px Barlow,sans-serif;color:var(--mut)}
+.veg{font-size:.8em}
+.card.on .sin{display:block}
 .sin small{display:block;font-weight:700;color:var(--v);margin-bottom:6px}
 .sin .chips{flex-wrap:wrap;overflow:visible}
 .ing{border:1.5px solid var(--line);background:var(--c);border-radius:999px;padding:6px 11px;font:600 14px Barlow,sans-serif;cursor:pointer;color:var(--t)}
@@ -106,21 +116,24 @@ footer{text-align:center;color:var(--mut);font-size:13px;margin-top:30px}
 <script>
 const SB='https://wyumpaadaahgvdoltqfi.supabase.co/rest/v1/rpc/',KEY='sb_publishable_USxHAWAFogmp83T2mFQR5A_1CeY_Yum',WA='5492994198528';
 const BOWL_P=11500;
+const SALSA={'Pehuén':'semillas de girasol tostadas, limón, miel y mostaza','Maitén':'yogur, perejil, albahaca y limón','Ñire':'morrón asado, tomate y pimentón ahumado'};
 const BOWLS={
- 'Bowl Barda':{img:'barda',tag:'Todos los días',ings:['Arroz','Batata asada','Pollo al horno','Huevo duro','Rúcula','Zanahoria rallada','Remolacha','Palta','Semillas de girasol','Salsa Pehuén']},
- 'Bowl Neuquén':{img:'neuquen',tag:'Bowl del lunes · vegetariano',ings:['Arroz','Lentejas','Huevo','Remolacha','Zanahoria rallada','Tomate','Rúcula','Palta','Salsa Ñire']},
- 'Bowl Limay':{img:'limay',tag:'Bowl del martes · vegetariano',ings:['Garbanzos','Huevo','Zanahoria rallada','Tomate cherry','Pepino','Choclo','Lechuga','Salsa Maitén']},
- 'Bowl Confluencia':{img:'confluencia',tag:'Bowl del miércoles · con atún',ings:['Arroz','Atún','Huevo','Remolacha','Zanahoria rallada','Tomate','Rúcula','Palta','Salsa Maitén']},
- 'Bowl Aluminé':{img:'alumine',tag:'Bowl del jueves · vegetariano',ings:['Garbanzos','Huevo','Zanahoria rallada','Tomate','Lechuga','Palta','Salsa Pehuén']},
- 'Bowl Pulmarí':{img:'pulmari',tag:'Bowl del viernes · vegetariano',ings:['Arroz','Lentejas','Batata asada','Huevo','Remolacha','Zanahoria rallada','Tomate','Rúcula','Palta','Salsa Ñire']}
+ 'Bowl Barda':{img:'barda',tag:'Todos los días',kcal:'1.020',veg:false,salsa:'Pehuén',ings:['Arroz','Batata asada','Pollo al horno','Huevo duro','Rúcula','Zanahoria rallada','Remolacha','Palta','Semillas de girasol']},
+ 'Bowl Neuquén':{img:'neuquen',tag:'Bowl del lunes',kcal:'740',veg:true,salsa:'Ñire',ings:['Arroz','Lentejas','Huevo','Remolacha','Zanahoria rallada','Tomate','Rúcula','Palta']},
+ 'Bowl Limay':{img:'limay',tag:'Bowl del martes',kcal:'720',veg:true,salsa:'Maitén',ings:['Garbanzos','Huevo','Zanahoria rallada','Tomate cherry','Pepino','Choclo','Lechuga']},
+ 'Bowl Confluencia':{img:'confluencia',tag:'Bowl del miércoles',kcal:'720',veg:false,salsa:'Maitén',ings:['Arroz','Atún','Huevo','Remolacha','Zanahoria rallada','Tomate','Rúcula','Palta']},
+ 'Bowl Aluminé':{img:'alumine',tag:'Bowl del jueves',kcal:'850',veg:true,salsa:'Pehuén',ings:['Garbanzos','Huevo','Zanahoria rallada','Tomate','Lechuga','Palta']},
+ 'Bowl Pulmarí':{img:'pulmari',tag:'Bowl del viernes',kcal:'750',veg:true,salsa:'Ñire',ings:['Arroz','Lentejas','Batata asada','Huevo','Remolacha','Zanahoria rallada','Tomate','Rúcula','Palta']}
 };
 const DOW=['','Bowl Neuquén','Bowl Limay','Bowl Confluencia','Bowl Aluminé','Bowl Pulmarí',''];
 const DN=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'],DL=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+const LEAF='<span class="veg" title="Vegetariano" aria-label="vegetariano">🌿</span>';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>'$'+Math.round(n).toLocaleString('es-AR');
+const kc=n=>n?'≈ '+Number(String(n).replace(/\./g,'')).toLocaleString('es-AR')+' kcal':'';
 const dOf=f=>{const[y,m,d]=f.split('-').map(Number);return new Date(y,m-1,d)};
-let dias=[],dia=null,turno=null,pago='Transferencia',cart={};
+let dias=[],dia=null,turno=null,pago='Transferencia',cart={},sinP=[];
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
 async function call(fn,body){
@@ -129,41 +142,48 @@ async function call(fn,body){
   if(!r.ok)throw new Error((j&&j.message)||'No se pudo conectar. Probá de nuevo.');
   return j;
 }
-function productos(){
-  if(!dia)return[];
-  const L=[];
-  if(dia.plato)L.push({prod:'Plato de fondo',name:dia.plato,tag:'Plato del día',price:+dia.plato_precio,ings:(dia.plato_ings||'').split(',').map(s=>s.trim()).filter(Boolean)});
-  const bd=DOW[dOf(dia.fecha).getDay()];
-  if(bd)L.push({prod:bd,name:bd.replace('Bowl ',''),...BOWLS[bd],price:BOWL_P});
-  L.push({prod:'Bowl Barda',name:'Barda',...BOWLS['Bowl Barda'],price:BOWL_P});
-  return L;
+/* combinaciones de variantes del plato: [{vars:[...], kcal, veg, label}] */
+function combos(){
+  const G=(dia&&Array.isArray(dia.variantes)?dia.variantes:[]).filter(g=>g&&g.ops&&g.ops.length);
+  if(!G.length)return[{vars:[],kcal:null,veg:false,label:''}];
+  let out=[{vars:[],ops:[]}];
+  G.forEach(g=>{const n=[];out.forEach(c=>g.ops.forEach(o=>n.push({vars:[...c.vars,o.n],ops:[...c.ops,o]})));out=n});
+  return out.map(c=>({vars:c.vars,kcal:c.ops.find(o=>o.kcal)?.kcal||null,veg:c.ops.every(o=>o.veg),
+    label:c.vars.map((v,i)=>i&&G[i].titulo?(G[i].titulo.toLowerCase()+' '+v.toLowerCase()):v).join(' · ')}));
 }
+function bowlsDelDia(){if(!dia)return[];const bd=DOW[dOf(dia.fecha).getDay()];return[bd,'Bowl Barda'].filter(Boolean)}
 function renderDias(){
   $('#dias').innerHTML=dias.map((d,i)=>{const x=dOf(d.fecha);return `<button class="day" data-i="${i}" aria-pressed="${dia===d}">${DN[x.getDay()]}<b>${x.getDate()}/${x.getMonth()+1}</b></button>`}).join('');
-  document.querySelectorAll('.day').forEach(b=>b.onclick=()=>{dia=dias[+b.dataset.i];turno=dia.turnos[0];cart={};render()});
+  document.querySelectorAll('.day').forEach(b=>b.onclick=()=>{dia=dias[+b.dataset.i];turno=dia.turnos[0];cart={};sinP=[];render()});
   const t=$('#turnos');
   if(dia&&dia.turnos.length>1){t.hidden=false;t.innerHTML=dia.turnos.map(x=>`<button type="button" data-t="${esc(x)}" aria-pressed="${x===turno}">${esc(x)}</button>`).join('');
     t.querySelectorAll('button').forEach(b=>b.onclick=()=>{turno=b.dataset.t;renderDias()})}else t.hidden=true;
 }
+function stepper(key,n,label){return `<div class="step" data-key="${esc(key)}">${n?`<button type="button" data-a="-" aria-label="Uno menos ${esc(label)}">−</button><output>${n}</output>`:''}<button type="button" data-a="+" class="${n?'':'add'}" aria-label="Agregar ${esc(label)}">+</button></div>`}
+function sinChips(key,ings,sel){return ings.length?`<div class="sin"><small>¿Le sacamos algo? Tocá lo que no querés</small><div class="chips">${ings.map(g=>`<button type="button" class="ing" data-sk="${esc(key)}" data-g="${esc(g)}" aria-pressed="${sel.includes(g)}">${esc(g)}</button>`).join('')}</div></div>`:''}
 function renderMenu(){
-  const P=productos();
   if(!dias.length){$('#menu').innerHTML='<div class="empty">Por ahora no hay días abiertos para pedir. Escribinos por WhatsApp y te avisamos cuándo sale el menú.</div>';return}
-  const x=dOf(dia.fecha);
-  $('#menu').innerHTML=`<p style="margin:0 0 10px;color:var(--mut)">Menú del <b>${DL[x.getDay()]} ${x.getDate()}/${x.getMonth()+1}</b>. Pedidos hasta las ${dia.cierre.slice(0,5)} de ese día.</p>`+P.map((p,i)=>{
-    const c=cart[p.prod]||{cant:0,sin:[]};
-    const pic=p.img?`<img src="img/${p.img}.svg" alt="" loading="lazy">`:`<div class="ph">Plato<br>del día</div>`;
-    return `<article class="card ${c.cant?'on':''}" data-p="${esc(p.prod)}">
-      <div class="ch">${pic}<div class="info"><span class="tag">${esc(p.tag)}</span><h3>${esc(p.name)}</h3>${p.ings.length?`<p>${esc(p.ings.filter(s=>!/^Salsa/.test(s)).join(', '))}${p.ings.some(s=>/^Salsa/.test(s))?' · '+esc(p.ings.find(s=>/^Salsa/.test(s))):''}</p>`:''}<div class="price">${money(p.price)}</div></div>
-      <div class="step">${c.cant?`<button type="button" data-a="-" aria-label="Uno menos">−</button><output>${c.cant}</output>`:''}<button type="button" data-a="+" class="${c.cant?'':'add'}" aria-label="Agregar ${esc(p.name)}">+</button></div></div>
-      ${p.ings.length?`<div class="sin"><small>¿Le sacamos algo? Tocá lo que no querés</small><div class="chips">${p.ings.map(g=>`<button type="button" class="ing" data-g="${esc(g)}" aria-pressed="${c.sin.includes(g)}">${esc(g)}</button>`).join('')}</div></div>`:''}
-    </article>`}).join('');
-  document.querySelectorAll('.card').forEach(card=>{
-    const k=card.dataset.p;
-    card.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const c=cart[k]||(cart[k]={cant:0,sin:[]});c.cant=Math.max(0,Math.min(20,c.cant+(b.dataset.a==='+'?1:-1)));if(!c.cant)delete cart[k];renderMenu();renderBar()});
-    card.querySelectorAll('.ing').forEach(b=>b.onclick=()=>{const c=cart[k];if(!c)return;const g=b.dataset.g;c.sin=c.sin.includes(g)?c.sin.filter(x=>x!==g):[...c.sin,g];b.setAttribute('aria-pressed',c.sin.includes(g))});
-  });
+  const x=dOf(dia.fecha);let h=`<p style="margin:0 0 10px;color:var(--mut)">Menú del <b>${DL[x.getDay()]} ${x.getDate()}/${x.getMonth()+1}</b>. Pedidos hasta las ${dia.cierre.slice(0,5)} h de ese día.</p>`;
+  if(dia.plato){
+    const C=combos(),multi=C.length>1||C[0].vars.length;
+    const nP=C.reduce((s,c)=>s+(cart['P|'+c.vars.join('|')]?.cant||0),0);
+    const ings=(dia.plato_ings||'').split(',').map(s=>s.trim()).filter(Boolean);
+    h+=`<article class="card ${nP?'on':''}"><div class="ch"><div class="ph">Plato<br>de fondo</div><div class="info"><span class="tag">Plato de fondo</span><h3>${esc(dia.plato)}</h3>${dia.plato_desc?`<p>${esc(dia.plato_desc)}</p>`:''}<div class="price">${money(dia.plato_precio)} <small>${esc(dia.plato_gramos||560)} g</small></div></div>
+      ${multi?'':stepper('P|',cart['P|']?.cant||0,dia.plato)}</div>
+      ${multi?`<div class="vars"><small>${C[0].vars.length>1?'Elegí la combinación':'Elegí '+esc((dia.variantes[0].titulo||'la variante').toLowerCase())}:</small>${C.map(c=>{const k='P|'+c.vars.join('|');return `<div class="vrow ${cart[k]?.cant?'on':''}"><div><b>${esc(c.label)}${c.veg?' '+LEAF:''}</b>${c.kcal?`<span>${kc(c.kcal)}</span>`:''}</div>${stepper(k,cart[k]?.cant||0,c.label)}</div>`}).join('')}</div>`:''}
+      ${nP?sinChips('P',ings,sinP):''}</article>`;
+  }
+  bowlsDelDia().forEach(prod=>{const b=BOWLS[prod],c=cart[prod];
+    h+=`<article class="card ${c?.cant?'on':''}"><div class="ch"><img src="img/${b.img}.svg" alt="" loading="lazy"><div class="info"><span class="tag">${esc(b.tag)}</span><h3>${esc(prod)}${b.veg?' '+LEAF:''}</h3><p>${esc(b.ings.join(', '))}. <b>Salsa ${esc(b.salsa)}:</b> ${esc(SALSA[b.salsa])}.</p><div class="price">${money(BOWL_P)} <small>750 g · ${kc(b.kcal)}</small></div></div>${stepper(prod,c?.cant||0,prod)}</div>
+    ${c?.cant?sinChips(prod,[...b.ings,'Salsa '+b.salsa],c.sin):''}</article>`});
+  $('#menu').innerHTML=h;
+  document.querySelectorAll('.step').forEach(st=>{const k=st.dataset.key;st.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    const c=cart[k]||(cart[k]={cant:0,sin:[]});c.cant=Math.max(0,Math.min(20,c.cant+(b.dataset.a==='+'?1:-1)));if(!c.cant)delete cart[k];
+    if(!Object.keys(cart).some(x=>x.startsWith('P|')))sinP=[];renderMenu();renderBar()})});
+  document.querySelectorAll('.ing').forEach(b=>b.onclick=()=>{const k=b.dataset.sk,g=b.dataset.g;
+    const arr=k==='P'?sinP:(cart[k]&&cart[k].sin);if(!arr)return;const i=arr.indexOf(g);i<0?arr.push(g):arr.splice(i,1);b.setAttribute('aria-pressed',arr.includes(g))});
 }
-function total(){const P=productos();return Object.entries(cart).reduce((s,[k,c])=>s+(P.find(p=>p.prod===k)?.price||0)*c.cant,0)}
+function total(){return Object.entries(cart).reduce((s,[k,c])=>s+(k.startsWith('P|')?+dia.plato_precio:BOWL_P)*c.cant,0)}
 function renderBar(){const n=Object.values(cart).reduce((s,c)=>s+c.cant,0);$('#tot').innerHTML=`${money(total())}<small>${n?n+(n>1?' platos':' plato'):'Elegí tus platos'}</small>`;$('#enviar').disabled=!n}
 function render(){renderDias();renderMenu();renderBar()}
 
@@ -171,13 +191,14 @@ $('#pago').querySelectorAll('button').forEach(b=>b.onclick=()=>{pago=b.dataset.p
 ['nom','tel','dir'].forEach(id=>{const v=ls.get('barda-'+id);if(v)$('#'+id).value=v});
 
 function fail(m,el){const e=$('#err');e.textContent=m;e.style.display='block';(el||e).scrollIntoView({behavior:'smooth',block:'center'});if(el)el.focus()}
+const sinTxt=a=>a.length?'sin '+a.map(s=>s.toLowerCase()).join(', sin '):'';
 $('#enviar').onclick=async()=>{
   $('#err').style.display='none';
   const nom=$('#nom').value.trim(),tel=$('#tel').value.trim(),dir=$('#dir').value.trim();
   if(nom.length<5||!nom.includes(' '))return fail('Poné tu nombre y apellido.',$('#nom'));
   const dg=tel.replace(/\D/g,'');if(dg.length<7)return fail('Revisá el teléfono.',$('#tel'));
   if(dir.length<5)return fail('Poné la dirección de entrega.',$('#dir'));
-  const items=Object.entries(cart).map(([prod,c])=>({prod,cant:c.cant,op:c.sin.length?'sin '+c.sin.map(s=>s.toLowerCase()).join(', sin '):''}));
+  const items=Object.entries(cart).map(([k,c])=>k.startsWith('P|')?{prod:'Plato de fondo',vars:k.slice(2)?k.slice(2).split('|'):[],cant:c.cant,op:sinTxt(sinP)}:{prod:k,cant:c.cant,op:sinTxt(c.sin)});
   const b=$('#enviar');b.disabled=true;b.textContent='Enviando…';
   try{
     const r=await call('barda_pedido_web',{p:{fecha:dia.fecha,turno,cliente:nom,tel,dir,pago,nota:$('#nota').value.trim(),items,web:$('#web').value}});
@@ -187,16 +208,16 @@ $('#enviar').onclick=async()=>{
 };
 function listo(r,nom){
   const x=dOf(r.fecha);const fe=`${DL[x.getDay()]} ${x.getDate()}/${x.getMonth()+1}`;
-  const lines=r.items.map(i=>`${i.cant} × ${i.prod}${i.op?' ('+i.op+')':''}`);
+  const lines=r.items.map(i=>`${i.cant} × ${i.prod==='Plato de fondo'?i.op:i.prod+(i.op?' ('+i.op+')':'')}`);
   const msg=`¡Hola Barda! Hice el pedido N° ${r.num} para el ${fe} (${r.turno}).\n${lines.join('\n')}\nTotal: ${money(r.total)} · ${pago}\nA nombre de ${nom}.`;
   $('#paso1').hidden=true;$('#bar').hidden=true;
   const s=$('#paso2');s.hidden=false;
-  s.innerHTML=`<h2 style="margin-top:30px">¡Pedido <span>recibido!</span></h2><div class="big">N° ${r.num}</div><p>Para el <b>${fe}</b> · ${esc(r.turno)}</p>
-   <ul>${lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul><p class="tot2">Total ${money(r.total)}</p>
+  s.innerHTML=`<h2 style="margin-top:30px">¡Pedido <span>recibido!</span></h2><div class="big">N° ${r.num}</div><p>Para el <b>${fe}</b> · ${esc(r.turno)} · reparto de 13 a 15 h</p>
+   <ul>${lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul><p class="tot2">Total ${money(r.total)}</p><p style="margin-top:-8px;color:var(--mut)">Incluye envío.</p>
    ${pago==='Transferencia'?'<p>Te pasamos los datos para transferir por WhatsApp.</p>':'<p>Pagás en efectivo cuando llega.</p>'}
    <a class="btn wa" href="https://wa.me/${WA}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Avisar por WhatsApp</a>
    <button class="lnk" id="otro">Hacer otro pedido</button>`;
-  $('#otro').onclick=()=>{cart={};s.hidden=true;$('#paso1').hidden=false;$('#bar').hidden=false;render();scrollTo(0,0)};
+  $('#otro').onclick=()=>{cart={};sinP=[];s.hidden=true;$('#paso1').hidden=false;$('#bar').hidden=false;render();scrollTo(0,0)};
   scrollTo(0,0);
 }
 (async()=>{
