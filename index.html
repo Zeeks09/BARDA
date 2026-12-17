@@ -1101,7 +1101,7 @@ const CATS={'Carne':['Carne vacuna','Carne picada','Otra'],'Pollo':['Pechuga','P
  'Legumbres y granos':['Lentejas','Garbanzos','Arroz','Otro'],'Huevos y lácteos':['Huevos','Queso','Yogur','Otro'],
  'Almacén':['Semillas','Harina','Especias','Otro'],'Aderezos':['Sal','Aceite','Limón','Otro'],
  'Packaging':['Bowls de ensalada','Recipientes de menú','Diperos','Cajas de sorrentinos','Cubiertos','Bolsas','Otro'],
- 'Gráfica':['Stickers','Packaging impreso','Otro'],'Vehículo':['Seguro','Patente','Service','Cubiertas','Lavado','Otro'],
+ 'Gráfica':['Stickers','Packaging impreso','Otro'],'Vehículo':['Nafta','Seguro','Patente','Service','Cubiertas','Lavado','Otro'],
  'Utensilios de cocina':['Cuchillos','Sartenes y wok','Ollas','Tablas','Frascos y recipientes','Otro'],'Cocina y servicios':['Gas','Luz','Agua','Limpieza','Alquiler','Otro'],'Otros':['Comisiones de cobro','Publicidad','Monotributo','Otro']};
 let gastos=[],gEdit=null,gFoto=undefined;
 $('#gca').innerHTML=Object.keys(CATS).map(c=>`<option>${esc(c)}</option>`).join('');
@@ -1114,11 +1114,12 @@ document.querySelectorAll('#gper button').forEach(b=>b.onclick=()=>gPer(b.datase
 async function loadGas(){const a=$('#gd').value,h=$('#gh').value;if(!a||!h)return;$('#gk').innerHTML='<div class="note" style="color:#cfe0d8">Cargando…</div>';
   let R=[],K=[];try{[gastos,R,K]=await Promise.all([rpc('barda_gastos_rango',{p_desde:a,p_hasta:h}),rpc('barda_rango',{p_desde:a,p_hasta:h}),rpc('barda_recorridos_rango',{p_desde:a,p_hasta:h})]);gastos=gastos||[]}catch(e){$('#gk').innerHTML='<div class="note" style="color:#cfe0d8">No se pudieron cargar los gastos.</div>';return}
   const ven=(R||[]).reduce((x,o)=>x+(+o.total||0),0),km=(K||[]).reduce((x,r)=>x+(+r.km||0),0);
-  const nafta=km*(+$('#lts').value||0)/100*(+$('#pls').value||0);
+  const naftaEst=km*(+$('#lts').value||0)/100*(+$('#pls').value||0);
   const cat={},sub={};let tot=0;gastos.forEach(g=>{const m=+g.monto||0;tot+=m;cat[g.categoria]=(cat[g.categoria]||0)+m;const k=g.categoria+' · '+g.sub;sub[k]=(sub[k]||0)+m});
+  const naftaReal=gastos.filter(g=>g.categoria==='Vehículo'&&g.sub==='Nafta').reduce((x,g)=>x+(+g.monto||0),0);const nafta=naftaReal>0?0:naftaEst;
   if(nafta>0)cat['Nafta del reparto ('+km.toFixed(1).replace('.',',')+' km)']=nafta;
   const res=ven-tot-nafta;
-  $('#gk').innerHTML=[['Vendido',money(ven)],['Gastos cargados',money(tot)],['Nafta del reparto',money(nafta)],['Resultado',money(res),1],['Margen',ven?Math.round(res/ven*100)+'%':'—'],['Tickets',gastos.length]].map(([x,y,c])=>`<div class="kpi ${c?'acc':''}"><span>${x}</span><b>${y}</b></div>`).join('');
+  $('#gk').innerHTML=[['Vendido',money(ven)],['Gastos cargados',money(tot)],[naftaReal>0?'Nafta (tickets cargados)':'Nafta del reparto (estimada)',money(naftaReal>0?naftaReal:nafta)],['Resultado',money(res),1],['Margen',ven?Math.round(res/ven*100)+'%':'—'],['Tickets',gastos.length]].map(([x,y,c])=>`<div class="kpi ${c?'acc':''}"><span>${x}</span><b>${y}</b></div>`).join('');
   $('#gcat').innerHTML=bars(Object.entries(cat).sort((x,y)=>y[1]-x[1]).map(([k,v])=>[k,v,ven?Math.round(v/ven*100)+'% de lo vendido':'']),money);
   $('#gsub').innerHTML=bars(Object.entries(sub).sort((x,y)=>y[1]-x[1]).slice(0,20).map(([k,v])=>[k.split(' · ')[1],v,k.split(' · ')[0]]),money,'g');
   $('#provs').innerHTML=[...new Set(gastos.map(g=>g.proveedor).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('');
