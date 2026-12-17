@@ -179,7 +179,7 @@ function combos(){
   return out.map(c=>({vars:c.vars,kcal:c.ops.find(o=>o.kcal)?.kcal||null,veg:c.ops.every(o=>o.veg),
     label:c.vars.map((v,i)=>i&&G[i].titulo?(G[i].titulo.toLowerCase()+' '+v.toLowerCase()):v).join(' · ')}));
 }
-function bowlsDelDia(){if(!dia)return[];const bd=DOW[dOf(dia.fecha).getDay()];return[bd,'Bowl Barda'].filter(Boolean)}
+function bowlsDelDia(){if(!dia)return[];const bd=(dia.bowl_dia===null||dia.bowl_dia===undefined)?DOW[dOf(dia.fecha).getDay()]:dia.bowl_dia;return[bd&&BOWLS[bd]?bd:'',dia.bowl_barda===false?'':'Bowl Barda'].filter((x,i,a)=>x&&a.indexOf(x)===i)}
 function renderDias(){
   $('#dias').innerHTML=dias.map((d,i)=>{const x=dOf(d.fecha);return `<button class="day" data-i="${i}" aria-pressed="${dia===d}">${DN[x.getDay()]}<b>${x.getDate()}/${x.getMonth()+1}</b></button>`}).join('');
   document.querySelectorAll('.day').forEach(b=>b.onclick=()=>{dia=dias[+b.dataset.i];turno=dia.turnos[0];cart={};sinP=[];render()});
@@ -202,7 +202,7 @@ function renderMenu(){
       ${nP?sinChips('P',ings,sinP):''}</article>`;
   }
   bowlsDelDia().forEach(prod=>{const b=BOWLS[prod],c=cart[prod];
-    h+=`<article class="card ${c?.cant?'on':''}"><div class="ch"><img src="img/${b.img}.svg" alt="" loading="lazy"><div class="info"><span class="tag">${esc(b.tag)}</span><h3>${esc(prod)}${b.veg?' '+LEAF:''}</h3><p>${esc(b.ings.join(', '))}. <b>Salsa ${esc(b.salsa)}:</b> ${esc(SALSA[b.salsa])}.</p><div class="price">${money(BOWL_P)} <small>750 g · ${kc(b.kcal)}</small></div></div>${stepper(prod,c?.cant||0,prod)}</div>
+    h+=`<article class="card ${c?.cant?'on':''}"><div class="ch"><img src="img/${b.img}.svg" alt="" loading="lazy"><div class="info"><span class="tag">${prod==='Bowl Barda'?esc(b.tag):'Bowl del día'}</span><h3>${esc(prod)}${b.veg?' '+LEAF:''}</h3><p>${esc(b.ings.join(', '))}. <b>Salsa ${esc(b.salsa)}:</b> ${esc(SALSA[b.salsa])}.</p>${dia.bowl_nota&&prod!=='Bowl Barda'?`<p style="color:var(--n);font-weight:700;margin-top:4px">${esc(dia.bowl_nota)}</p>`:''}<div class="price">${money(BOWL_P)} <small>750 g · ${kc(b.kcal)}</small></div></div>${stepper(prod,c?.cant||0,prod)}</div>
     ${c?.cant?sinChips(prod,[...b.ings,'Salsa '+b.salsa],c.sin):''}</article>`});
   $('#menu').innerHTML=h;
   document.querySelectorAll('.step').forEach(st=>{const k=st.dataset.key;st.querySelectorAll('button').forEach(b=>b.onclick=()=>{

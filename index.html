@@ -723,7 +723,7 @@ nav button[aria-current=page]{background:var(--cr);color:var(--g)}
 .md .body{margin-top:6px}
 .md.off .body{display:none}
 .md.off{padding:10px 14px}
-.three{display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:8px}
+.three{display:grid;grid-template-columns:1.3fr 1fr;gap:8px}
 .tchk{display:flex;gap:8px;flex-wrap:wrap;align-items:center;min-height:44px}
 .tchk label{display:flex;gap:6px;align-items:center;margin:0;color:var(--ink);font-size:15px}
 .tchk input{flex:0 0 20px;width:20px;height:20px;min-height:0;padding:0;margin:0;accent-color:var(--g)}
@@ -1188,6 +1188,9 @@ const BOWL_DIA=['','Bowl Neuquén','Bowl Limay','Bowl Confluencia','Bowl Alumin�
 const DNOM=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
 const lunes=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
 let mWeek=null,mRows={};
+function bowlOpts(d,r){const auto=BOWL_DIA[d.getDay()];const v=(r.bowl_dia===null||r.bowl_dia===undefined)?'__auto':r.bowl_dia;
+  const B=['Bowl Neuquén','Bowl Limay','Bowl Confluencia','Bowl Aluminé','Bowl Pulmarí'];
+  return [['__auto',auto?'El de siempre ('+auto.replace('Bowl ','')+')':'El de siempre (ninguno)'],...B.map(b=>[b,b]),['','Sin bowl del día']].map(([k,t])=>`<option value="${esc(k)}" ${k===v?'selected':''}>${esc(t)}</option>`).join('')}
 function parseVars(t){const G=[];let g=null;
   t.split('\n').map(l=>l.trim()).filter(Boolean).forEach(l=>{
     if(/:$/.test(l)){g={titulo:l.slice(0,-1).trim(),ops:[]};G.push(g);return}
@@ -1218,6 +1221,12 @@ function renderMenuSem(){
       <label>Variantes que elige el cliente (una por línea)</label><textarea data-k="vars" rows="4" placeholder="Relleno:&#10;De carne, 700&#10;De lentejas, 620, veg">${esc(varsTxt(r.variantes))}</textarea>
       <div class="note" style="margin-top:2px">Formato: <b>nombre, kcal, veg</b>. Para dos elecciones (ej. sorrentinos) poné un título con dos puntos antes de cada grupo: <i>Relleno:</i> … <i>Salsa:</i> …</div>
       <label>Ingredientes que el cliente puede sacar (separados por coma)</label><input data-k="ings" value="${esc(r.plato_ings)}" placeholder="Ej.: Carne picada, Papa, Huevo, Aceitunas">
+      <div style="margin:10px 0 4px;padding:10px;border-radius:12px;background:#f1ead6">
+        <b style="font:900 18px 'Barlow Condensed',sans-serif;text-transform:uppercase">Bowls</b>
+        <label>Bowl del día</label><select data-k="bowl">${bowlOpts(d,r)}</select>
+        <label class="sw" style="margin-top:8px;color:var(--ink)"><input type="checkbox" data-k="barda" ${r.bowl_barda===false?'':'checked'}>Sale el Bowl Barda</label>
+        <label>Aviso del bowl para los clientes (opcional)</label><input data-k="bnota" value="${esc(r.bowl_nota||'')}" placeholder="Ej.: hoy sale con garbanzos en vez de lentejas">
+      </div>
       <div class="three"><div><label>Precio · gramos</label><div style="display:flex;gap:4px"><input data-k="precio" type="number" inputmode="numeric" value="${esc(r.plato_precio)}" aria-label="Precio plato"><input data-k="gramos" type="number" inputmode="numeric" value="${esc(r.plato_gramos||560)}" aria-label="Gramos" style="max-width:70px"></div></div>
       <div><label>Cierra a las</label><input data-k="cierre" type="time" value="${esc(String(r.cierre).slice(0,5))}"></div>
       <div><label>Turnos</label><div class="tchk"><label><input type="checkbox" data-k="tm" ${r.turnos.includes('Mediodía')?'checked':''}>Med.</label><label><input type="checkbox" data-k="tn" ${r.turnos.includes('Noche')?'checked':''}>Noche</label></div></div></div>
@@ -1229,11 +1238,11 @@ function renderMenuSem(){
       const tur=[q('tm').checked&&'Mediodía',q('tn').checked&&'Noche'].filter(Boolean);
       if(!tur.length){q('msg').textContent='Elegí al menos un turno.';return}
       q('save').disabled=true;q('msg').textContent='Guardando…';
-      try{const r=await rpc('barda_menu_guardar',{p:{fecha:f,habilitado:q('hab').checked,plato:q('plato').value.trim(),plato_ings:q('ings').value.trim(),plato_precio:+q('precio').value||12500,plato_desc:q('desc').value.trim(),plato_gramos:+q('gramos').value||560,variantes:parseVars(q('vars').value),turnos:tur,cierre:q('cierre').value||'10:00'}});
+      try{const r=await rpc('barda_menu_guardar',{p:{fecha:f,habilitado:q('hab').checked,plato:q('plato').value.trim(),plato_ings:q('ings').value.trim(),plato_precio:+q('precio').value||12500,plato_desc:q('desc').value.trim(),plato_gramos:+q('gramos').value||560,variantes:parseVars(q('vars').value),...(q('bowl').value==='__auto'?{}:{bowl_dia:q('bowl').value}),bowl_barda:q('barda').checked,bowl_nota:q('bnota').value.trim(),turnos:tur,cierre:q('cierre').value||'10:00'}});
         mRows[f]=r;card.className='md '+(r.habilitado?'on':'off');q('hab').parentNode.lastChild.textContent=r.habilitado?'Abierto':'Cerrado';q('msg').textContent='Guardado ✓'}
       catch(e){q('msg').textContent='No se pudo guardar.'}finally{q('save').disabled=false}};
     q('save').onclick=guardar;q('hab').onchange=()=>{card.className='md '+(q('hab').checked?'on':'off');guardar()};
-    card.querySelectorAll('input:not([data-k=hab]),textarea').forEach(i=>i.addEventListener('input',()=>q('msg').textContent='Sin guardar'));
+    card.querySelectorAll('input:not([data-k=hab]),textarea,select').forEach(i=>i.addEventListener('input',()=>q('msg').textContent='Sin guardar'));
   });
 }
 $('#mprev').onclick=()=>{mWeek.setDate(mWeek.getDate()-7);loadMenu()};
