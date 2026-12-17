@@ -837,10 +837,19 @@ input,select,textarea{width:100%;min-height:44px;border:2px solid var(--line);bo
 </section>
 <section id="v-caja" class="view">
 <div class="note" style="color:#cfe0d8;margin-bottom:10px">Quién tiene la plata de Barda. Cada pedido cobrado suma a quien lo cobró, cada gasto resta a quien lo pagó, y las transferencias entre ustedes pasan la plata de uno a otro.</div>
+<div id="ctot"></div>
 <div id="cres"></div>
-<div class="big"><button class="add" id="cnew" style="flex-basis:100%">+ REGISTRAR TRANSFERENCIA ENTRE SOCIOS</button></div>
+<div class="big" style="flex-direction:column;gap:8px"><button class="add" id="cnew" style="width:100%">+ TRANSFERENCIA ENTRE SOCIOS</button><button class="add" id="carq" style="width:100%;background:var(--cr);color:var(--g)">🧮 CONTAR LA CAJA</button></div>
+<h2>BALANCE DÍA POR DÍA</h2><div id="cdia"></div>
 <h2>MOVIMIENTOS ENTRE SOCIOS</h2><div id="clist2"></div>
 </section>
+<dialog id="darq"><form id="farq"><h2>CONTAR LA CAJA</h2>
+<div class="note" style="margin-bottom:8px">Anotá cuánta plata de Barda tenés en la mano hoy (efectivo + lo que tenés en cuentas). La app lo compara con lo que dicen los números.</div>
+<div class="two"><div><label for="afe">Fecha</label><input type="date" id="afe" required></div><div><label for="aso">Quién</label><select id="aso"><option>Ezequiel</option><option>Richard</option></select></div></div>
+<label for="amo">Monto que tiene</label><input id="amo" type="number" inputmode="numeric" required min="0">
+<label for="ano">Nota</label><input id="ano" placeholder="Ej.: efectivo + Lemon">
+<div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button type="button" class="ghost" id="acan">Cancelar</button><button class="add" id="aok">GUARDAR</button></div>
+</form></dialog>
 <dialog id="dcaja"><form id="fcaja"><h2 id="ctit">TRANSFERENCIA ENTRE SOCIOS</h2>
 <div class="two"><div><label for="cfe">Fecha</label><input type="date" id="cfe" required></div><div><label for="cmo">Monto</label><input id="cmo" type="number" inputmode="numeric" required min="1"></div></div>
 <div class="two"><div><label for="cde">Pasó</label><select id="cde"><option>Richard</option><option>Ezequiel</option></select></div><div><label for="ca">A</label><input id="ca" readonly></div></div>
@@ -1093,7 +1102,7 @@ const CATS={'Carne':['Carne vacuna','Carne picada','Otra'],'Pollo':['Pechuga','P
  'Almacén':['Semillas','Harina','Especias','Otro'],'Aderezos':['Sal','Aceite','Limón','Otro'],
  'Packaging':['Bowls de ensalada','Recipientes de menú','Diperos','Cajas de sorrentinos','Cubiertos','Bolsas','Otro'],
  'Gráfica':['Stickers','Packaging impreso','Otro'],'Vehículo':['Seguro','Patente','Service','Cubiertas','Lavado','Otro'],
- 'Cocina y servicios':['Gas','Luz','Agua','Limpieza','Alquiler','Otro'],'Otros':['Comisiones de cobro','Publicidad','Monotributo','Otro']};
+ 'Utensilios de cocina':['Cuchillos','Sartenes y wok','Ollas','Tablas','Frascos y recipientes','Otro'],'Cocina y servicios':['Gas','Luz','Agua','Limpieza','Alquiler','Otro'],'Otros':['Comisiones de cobro','Publicidad','Monotributo','Otro']};
 let gastos=[],gEdit=null,gFoto=undefined;
 $('#gca').innerHTML=Object.keys(CATS).map(c=>`<option>${esc(c)}</option>`).join('');
 const fillSub=v=>{$('#gsu').innerHTML=CATS[$('#gca').value].map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('')};
@@ -1255,12 +1264,12 @@ async function chkWeb(){
 
 /* ===== CAJA ENTRE SOCIOS ===== */
 let cMovs=[],cEdit=null,cFoto=undefined;
-async function loadCaja(){
+async function loadCaja(){await loadDiario();
   $('#cres').innerHTML='<div class="empty">Cargando…</div>';
   try{const [R,M]=await Promise.all([rpc('barda_caja_resumen',{}),rpc('barda_caja_listar',{p_desde:'2026-01-01',p_hasta:'2099-12-31'})]);cMovs=M||[];
     $('#cres').innerHTML=(R||[]).map(r=>`<div class="card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font:900 24px 'Barlow Condensed',sans-serif;text-transform:uppercase">${esc(r.socio)}</b><b style="font:900 30px 'Barlow Condensed',sans-serif;color:${+r.saldo<0?'#b3261e':'var(--g)'}">${money(r.saldo)}</b></div>
       <div class="note">tiene en mano</div>
-      <div style="display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin-top:8px;font-size:14px"><span>Cobró de pedidos</span><b>+ ${money(r.cobrado)}</b><span>Pagó gastos</span><b>− ${money(r.gastos)}</b><span>Le pasó al socio</span><b>− ${money(r.enviado)}</b><span>Recibió del socio</span><b>+ ${money(r.recibido)}</b></div></div>`).join('');
+      ${arqTxt(r)}<div style="display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin-top:8px;font-size:14px"><span>Cobró de pedidos</span><b>+ ${money(r.cobrado)}</b><span>Pagó gastos</span><b>− ${money(r.gastos)}</b><span>Le pasó al socio</span><b>− ${money(r.enviado)}</b><span>Recibió del socio</span><b>+ ${money(r.recibido)}</b></div></div>`).join('');
     $('#clist2').innerHTML=cMovs.length?cMovs.map(m=>`<div class="card" style="margin-bottom:8px;cursor:pointer" data-id="${m.id}"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(m.de)} → ${esc(m.a)}</b><b>${money(m.monto)}</b></div><div class="note">${dmy(m.fecha)}${m.detalle?' · '+esc(m.detalle):''}${m.tiene_foto?' · 📎 comprobante':''}</div></div>`).join(''):'<div class="empty">Todavía no hay transferencias registradas.</div>';
     document.querySelectorAll('#clist2 [data-id]').forEach(c=>c.onclick=()=>abrirCaja(cMovs.find(m=>m.id===c.dataset.id)));
   }catch(e){$('#cres').innerHTML='<div class="empty">No se pudo cargar la caja.</div>'}
@@ -1278,6 +1287,29 @@ $('#fcaja').onsubmit=async e=>{e.preventDefault();const b=$('#cok');b.disabled=t
   const p={id:cEdit?.id||'',fecha:$('#cfe').value,de:$('#cde').value,a:$('#ca').value,monto:+$('#cmo').value,detalle:$('#cdt').value.trim()};if(cFoto!==undefined)p.foto=cFoto;
   try{await rpc('barda_caja_guardar',{p});$('#dcaja').close();setStatus('Transferencia guardada.');loadCaja()}catch(_){setStatus('No se pudo guardar.')}finally{b.disabled=false}};
 $('#cdel').onclick=async()=>{if(!cEdit||!confirm('¿Borrar esta transferencia?'))return;try{await rpc('barda_caja_borrar',{p_id:cEdit.id});$('#dcaja').close();loadCaja()}catch(_){setStatus('No se pudo borrar.')}};
+
+let cDias=[];
+const DIAN=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+function ultArq(socio){for(const d of cDias)for(const a of [...d.arqueos].reverse())if(a.socio===socio)return{...a,fecha:d.fecha};return null}
+function arqTxt(r){const a=ultArq(r.socio);if(!a)return '';const dif=+a.monto-(+r.saldo);
+  return `<div class="note" style="margin-top:6px;padding:8px 10px;border-radius:10px;background:${Math.abs(dif)<1000?'#e3f1e8':'#fde3d2'}">Contó ${money(a.monto)} el ${dmy(String(a.fecha).slice(0,10))}${a.nota?' ('+esc(a.nota)+')':''}. ${Math.abs(dif)<1000?'Coincide con los números ✓':'Diferencia con los números: <b>'+(dif>0?'+':'−')+money(Math.abs(dif))+'</b>. Falta cargar algún cobro, gasto o transferencia.'}</div>`}
+async function loadDiario(){
+  try{cDias=await rpc('barda_caja_diario',{})||[]}catch(e){$('#cdia').innerHTML='<div class="empty">No se pudo cargar el balance.</div>';return}
+  const tot=cDias.length?+cDias[0].acumulado:0;
+  $('#ctot').innerHTML=`<div class="card" style="margin-bottom:10px;background:var(--or);color:#fff"><div style="font:900 18px 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.5px">Plata total de Barda</div><div style="font:900 40px/1 'Barlow Condensed',sans-serif">${money(tot)}</div><div style="font-size:13px;opacity:.9">Todo lo cobrado menos todos los gastos${cDias.length?', desde el '+dmy(String(cDias[cDias.length-1].fecha).slice(0,10)):''}.</div></div>`;
+  $('#cdia').innerHTML=cDias.length?cDias.map(d=>{const f=String(d.fecha).slice(0,10),x=new Date(f+'T12:00');
+    return `<details class="card" style="margin-bottom:8px"><summary style="cursor:pointer;list-style:none"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b style="font:900 20px 'Barlow Condensed',sans-serif">${DIAN[x.getDay()]} ${dmy(f)}</b><b style="color:${+d.neto<0?'#b3261e':'var(--g)'}">${+d.neto<0?'−':'+'}${money(Math.abs(d.neto))}</b></div>
+      <div class="note">${d.pedidos?d.pedidos+(d.pedidos>1?' pedidos':' pedido')+' · ':''}Ventas ${money(d.ventas)} · Gastos ${money(d.gastos)} · Acumulado <b>${money(d.acumulado)}</b>${d.movs.length?' · ↔ '+d.movs.length:''}${d.arqueos.length?' · 🧮':''}</div></summary>
+      <div style="margin-top:8px;font-size:14px">
+      ${d.gastos_det.map(g=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px dotted #ddd"><span>${esc(g.cat)}${g.prov?' · '+esc(g.prov):''}<br><span class="note">${esc(g.det||'')} · pagó ${esc(g.quien)}${g.foto?' · 📎':''}</span></span><b>−${money(g.monto)}</b></div>`).join('')}
+      ${d.movs.map(m=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px dotted #ddd"><span>↔ ${esc(m.de)} le pasó a ${esc(m.a)}${m.det?'<br><span class="note">'+esc(m.det)+'</span>':''}</span><b>${money(m.monto)}</b></div>`).join('')}
+      ${d.arqueos.map(a=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px dotted #ddd"><span>🧮 ${esc(a.socio)} contó la caja${a.nota?'<br><span class="note">'+esc(a.nota)+'</span>':''}</span><b>${money(a.monto)}</b></div>`).join('')}
+      </div></details>`}).join(''):'<div class="empty">Todavía no hay movimientos.</div>';
+}
+$('#carq').onclick=()=>{$('#afe').value=iso(new Date());$('#amo').value='';$('#ano').value='';$('#darq').showModal()};
+$('#acan').onclick=()=>$('#darq').close();
+$('#farq').onsubmit=async e=>{e.preventDefault();const b=$('#aok');b.disabled=true;
+  try{await rpc('barda_arqueo_guardar',{p:{fecha:$('#afe').value,socio:$('#aso').value,monto:+$('#amo').value,nota:$('#ano').value.trim()}});$('#darq').close();setStatus('Caja contada.');loadCaja()}catch(_){setStatus('No se pudo guardar.')}finally{b.disabled=false}};
 
 function itRow(i={prod:'Plato de fondo',op:'',cant:1}){
   const d=document.createElement('div');d.className='it';
