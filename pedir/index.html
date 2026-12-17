@@ -76,6 +76,21 @@ textarea{min-height:70px;resize:vertical}
 .bar .tt small{display:block;font:600 13px Barlow,sans-serif;opacity:.85}
 .bar button,.btn{border:0;border-radius:14px;background:var(--n);color:#fff;font:800 20px 'Barlow Condensed',Barlow,sans-serif;text-transform:uppercase;letter-spacing:.5px;padding:14px 20px;cursor:pointer}
 .bar button:disabled{opacity:.45}
+.modos{display:flex;gap:6px;margin:18px 0 0;overflow-x:auto;scrollbar-width:none}
+.modos button{flex:1 0 auto;border:2px solid var(--v);background:#fff;color:var(--v);border-radius:999px;padding:9px 14px;font:800 16px 'Barlow Condensed',Barlow,sans-serif;text-transform:uppercase;letter-spacing:.5px;cursor:pointer;white-space:nowrap}
+.modos button[aria-selected=true]{background:var(--v);color:var(--c)}
+.modos button.nav[aria-selected=true]{background:var(--n);border-color:var(--n)}
+.modos button.ano[aria-selected=true]{background:var(--ce);border-color:var(--ce);color:var(--t)}
+.wabox{background:#fff;border:2px solid var(--n);border-radius:16px;padding:14px;margin-top:14px;display:flex;gap:14px;align-items:center}
+.wabox img{width:96px;height:96px;flex:0 0 96px}
+.wabox b{display:block;font:800 20px/1.1 'Barlow Condensed',Barlow,sans-serif;color:var(--v);text-transform:uppercase}
+.wabox p{margin:4px 0 8px;font-size:14px;color:var(--mut)}
+.wabox a{display:inline-block;background:#1f8f4e;color:#fff;border-radius:10px;padding:8px 12px;font-weight:700;text-decoration:none}
+.fhead{border-radius:16px;padding:14px;margin-top:14px;color:var(--t)}
+.fhead b{display:block;font:900 26px/1 'Barlow Condensed',Barlow,sans-serif;text-transform:uppercase}
+.fhead span{display:block;margin-top:6px;font-weight:600}
+.pack{background:#fff;border:2px dashed var(--n);border-radius:14px;padding:10px 12px;margin:4px 0 12px;font-size:14px}
+.pack b{color:var(--n);font:900 18px 'Barlow Condensed',Barlow,sans-serif;margin-right:6px}
 .err{background:#fde3d2;color:#8a2a06;border-radius:12px;padding:10px 12px;margin-top:12px;font-weight:600;display:none}
 .ok{text-align:center;padding-top:10px}
 .ok .big{font:900 64px/1 'Barlow Condensed',Barlow,sans-serif;color:var(--n)}
@@ -97,12 +112,16 @@ main{padding-bottom:30px}
 <header><h1><img src="img/logo.webp" alt="Barda · Comida de fondo" width="900" height="466"></h1><p>Hacé tu pedido</p></header>
 <main id="app">
   <section id="paso1">
+    <div id="modos" class="modos" role="tablist" aria-label="Tipo de pedido"></div>
+    <div id="aviso"></div>
+    <div id="secDia">
     <h2>1 · <span>¿Para qué día?</span></h2>
     <div id="dias" class="chips" role="group" aria-label="Día de entrega"></div>
     <div id="turnos" class="seg" role="group" aria-label="Turno" hidden></div>
-    <h2>2 · <span>¿Qué vas a comer?</span></h2>
+    </div>
+    <h2 id="h2menu">2 · <span>¿Qué vas a comer?</span></h2>
     <div id="menu"><div class="empty">Cargando el menú…</div></div>
-    <h2>3 · <span>Tus datos</span></h2>
+    <h2><span id="h2datos" style="color:var(--v)">3 · </span><span>Tus datos</span></h2>
     <form id="f" autocomplete="on" novalidate>
       <label for="nom">Nombre y apellido <em>*</em></label>
       <input id="nom" name="name" autocomplete="name" required maxlength="80">
@@ -171,7 +190,7 @@ function renderDias(){
 function stepper(key,n,label){return `<div class="step" data-key="${esc(key)}">${n?`<button type="button" data-a="-" aria-label="Uno menos ${esc(label)}">−</button><output>${n}</output>`:''}<button type="button" data-a="+" class="${n?'':'add'}" aria-label="Agregar ${esc(label)}">+</button></div>`}
 function sinChips(key,ings,sel){return ings.length?`<div class="sin"><small>¿Le sacamos algo? Tocá lo que no querés</small><div class="chips">${ings.map(g=>`<button type="button" class="ing" data-sk="${esc(key)}" data-g="${esc(g)}" aria-pressed="${sel.includes(g)}">${esc(g)}</button>`).join('')}</div></div>`:''}
 function renderMenu(){
-  if(!dias.length){$('#menu').innerHTML='<div class="empty">Por ahora no hay días abiertos para pedir. Escribinos por WhatsApp y te avisamos cuándo sale el menú.</div>';return}
+  if(!dias.length){$('#menu').innerHTML=waBox('Por ahora no hay días abiertos','Escribinos por WhatsApp y te avisamos cuándo sale el menú.');return}
   const x=dOf(dia.fecha);let h=`<p style="margin:0 0 10px;color:var(--mut)">Menú del <b>${DL[x.getDay()]} ${x.getDate()}/${x.getMonth()+1}</b>. Pedidos hasta las ${dia.cierre.slice(0,5)} h de ese día.</p>`;
   if(dia.plato){
     const C=combos(),multi=C.length>1||C[0].vars.length;
@@ -192,14 +211,57 @@ function renderMenu(){
   document.querySelectorAll('.ing').forEach(b=>b.onclick=()=>{const k=b.dataset.sk,g=b.dataset.g;
     const arr=k==='P'?sinP:(cart[k]&&cart[k].sin);if(!arr)return;const i=arr.indexOf(g);i<0?arr.push(g):arr.splice(i,1);b.setAttribute('aria-pressed',arr.includes(g))});
 }
-function total(){return Object.entries(cart).reduce((s,[k,c])=>s+(k.startsWith('P|')?+dia.plato_precio:BOWL_P)*c.cant,0)}
-function renderBar(){const n=Object.values(cart).reduce((s,c)=>s+c.cant,0);$('#tot').innerHTML=`${money(total())}<small>${n?n+(n>1?' platos':' plato'):'Elegí tus platos'}</small>`;$('#enviar').disabled=!n}
-function render(){renderDias();renderMenu();renderBar()}
+
+/* ===== CIERRE 10 H Y ESPECIALES DE FIESTAS ===== */
+const QRWA='<img src="img/qr-whatsapp.svg" alt="QR de WhatsApp de Barda" width="96" height="96">';
+const waBox=(t,d,msg)=>`<div class="wabox">${QRWA}<div><b>${t}</b><p>${d}</p><a href="https://wa.me/${WA}${msg?'?text='+encodeURIComponent(msg):''}" target="_blank" rel="noopener">Escribinos por WhatsApp</a></div></div>`;
+function arAhora(){const p={};new Intl.DateTimeFormat('en-CA',{timeZone:'America/Argentina/Buenos_Aires',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date()).forEach(x=>p[x.type]=x.value);
+  return{fecha:`${p.year}-${p.month}-${p.day}`,hora:+p.hour%24,min:+p.minute}}
+const FIESTAS={navidad:{tit:'Navidad',cls:'nav',color:'#D56314',hasta:'2026-12-23',limite:'miércoles 23/12',entrega:'jueves 24/12'},
+  anionuevo:{tit:'Año Nuevo',cls:'ano',color:'#7CC4EE',hasta:'2026-12-30',limite:'miércoles 30/12',entrega:'jueves 31/12'}};
+const FPROD=[
+ {n:'Arrollado de pollo',kg:23000,ops:[['Arrollado de pollo · ½ kg','']]},
+ {n:'Vitel toné',kg:23000,ops:[['Vitel toné · ½ kg','']]},
+ {n:'Ensalada rusa o alemana',kg:20000,veg:true,ops:[['Ensalada rusa · ½ kg','Rusa'],['Ensalada alemana · ½ kg','Alemana']]},
+ {n:'Torre de panqueques',kg:20000,veg:true,ops:[['Torre de panqueques · ½ kg','']]},
+ {n:'Falafel con legumbres',u:20000,veg:true,desc:'Con hummus y babaganoush.',ops:[['Falafel con legumbres · 10 u. con hummus y babaganoush','']]}];
+let modo='dia',fcart={};
+const kgTxt=h=>(h/2).toLocaleString('es-AR')+' kg';
+function fiestasAbiertas(){const f=arAhora().fecha;return Object.entries(FIESTAS).filter(([k,v])=>f<=v.hasta)}
+function renderModos(){const A=fiestasAbiertas();if(!A.length){$('#modos').innerHTML='';return}
+  $('#modos').innerHTML=`<button role="tab" data-m="dia" aria-selected="${modo==='dia'}">Menú del día</button>`+A.map(([k,v])=>`<button role="tab" class="${v.cls}" data-m="${k}" aria-selected="${modo===k}">Especial ${v.tit}</button>`).join('');
+  $('#modos').querySelectorAll('button').forEach(b=>b.onclick=()=>{modo=b.dataset.m;cart={};sinP=[];fcart={};$('#err').style.display='none';render()})}
+function renderAviso(){
+  if(modo!=='dia'){$('#aviso').innerHTML='';return}
+  const a=arAhora(),dw=dOf(a.fecha).getDay(),hoyAbierto=dias.some(d=>d.fecha===a.fecha);
+  $('#aviso').innerHTML=(dw>=1&&dw<=5&&a.hora>=10&&!hoyAbierto)?waBox('Los pedidos de hoy cerraron a las 10 h','¿Te quedaste sin pedir? Escribinos por WhatsApp y vemos si llegamos. Igual podés dejar tu pedido para otro día acá abajo.','¡Hola Barda! Quería saber si todavía puedo pedir para hoy.'):'';
+}
+function renderFiesta(){
+  const F=FIESTAS[modo];
+  let h=`<div class="fhead" style="background:${F.color}"><b>Mesa de ${F.tit}</b><span>Pedidos hasta el ${F.limite} · entrega el ${F.entrega}</span></div>
+  <p style="color:var(--mut);margin:10px 0">Clásicos de las fiestas, hechos en nuestra cocina de Neuquén. Se vende por kilo: sumá de a medio kilo.</p>
+  <div class="pack"><b>PACK</b>Armá tu pack de hasta 3 platos con precio especial: te confirmamos el precio por WhatsApp.</div>`;
+  FPROD.forEach(p=>{const n=p.ops.reduce((s,o)=>s+(fcart[o[0]]||0),0);
+    h+=`<article class="card ${n?'on':''}"><div class="ch"><div class="info"><span class="tag">${p.u?'10 unidades':'Por kilo'}</span><h3>${esc(p.n)}${p.veg?' '+LEAF:''}</h3>${p.desc?`<p>${esc(p.desc)}</p>`:''}<div class="price">${money(p.kg||p.u)} <small>${p.u?'las 10 unidades':'el kilo'}</small></div></div>
+    ${p.ops.length===1?fstep(p.ops[0][0],p):''}</div>
+    ${p.ops.length>1?`<div class="vars"><small>Elegí cuál:</small>${p.ops.map(o=>`<div class="vrow ${fcart[o[0]]?'on':''}"><div><b>${esc(o[1])}</b></div>${fstep(o[0],p)}</div>`).join('')}</div>`:''}</article>`});
+  $('#menu').innerHTML=h;
+  document.querySelectorAll('.fst').forEach(st=>st.querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=st.dataset.key;fcart[k]=Math.max(0,Math.min(40,(fcart[k]||0)+(b.dataset.a==='+'?1:-1)));if(!fcart[k])delete fcart[k];renderFiesta();renderBar()}));
+}
+function fstep(k,p){const n=fcart[k]||0;return `<div class="step fst" data-key="${esc(k)}">${n?`<button type="button" data-a="-" aria-label="Menos">−</button><output style="min-width:${p.u?22:56}px">${p.u?n:kgTxt(n)}</output>`:''}<button type="button" data-a="+" class="${n?'':'add'}" aria-label="Agregar ${esc(p.n)}">+</button></div>`}
+function fTotal(){return Object.entries(fcart).reduce((s,[k,n])=>{const p=FPROD.find(p=>p.ops.some(o=>o[0]===k));return s+(p.u?p.u*n:p.kg/2*n)},0)}
+
+function total(){if(modo!=='dia')return fTotal();return Object.entries(cart).reduce((s,[k,c])=>s+(k.startsWith('P|')?+dia.plato_precio:BOWL_P)*c.cant,0)}
+function renderBar(){const n=modo==='dia'?Object.values(cart).reduce((s,c)=>s+c.cant,0):Object.keys(fcart).length;$('#tot').innerHTML=`${money(total())}<small>${n?n+(modo==='dia'?(n>1?' platos':' plato'):(n>1?' productos':' producto')):'Elegí tus platos'}</small>`;$('#enviar').disabled=!n}
+function render(){renderModos();renderAviso();const fi=modo!=='dia';$('#secDia').hidden=fi;
+  $('#h2menu').innerHTML=fi?'1 · <span>¿Qué vas a llevar?</span>':'2 · <span>¿Qué vas a comer?</span>';
+  $('#h2datos').textContent=fi?'2 · ':'3 · ';
+  if(fi)renderFiesta();else{renderDias();renderMenu()}renderBar()}
 
 $('#pago').querySelectorAll('button').forEach(b=>b.onclick=()=>{pago=b.dataset.p;$('#pago').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
 ['nom','tel','dir'].forEach(id=>{const v=ls.get('barda-'+id);if(v)$('#'+id).value=v});
 
-function fail(m,el){const e=$('#err');e.textContent=m;e.style.display='block';(el||e).scrollIntoView({behavior:'smooth',block:'center'});if(el)el.focus()}
+function fail(m,el){const e=$('#err');if(/cerr|ya no toma/i.test(m)){e.innerHTML=esc(m)+waBox('¿Querés pedir igual?','Escribinos y lo vemos.','¡Hola Barda! Quería hacer un pedido.');}else e.textContent=m;e.style.display='block';(el||e).scrollIntoView({behavior:'smooth',block:'center'});if(el)el.focus()}
 const sinTxt=a=>a.length?'sin '+a.map(s=>s.toLowerCase()).join(', sin '):'';
 $('#enviar').onclick=async()=>{
   $('#err').style.display='none';
@@ -207,6 +269,9 @@ $('#enviar').onclick=async()=>{
   if(nom.length<5||!nom.includes(' '))return fail('Poné tu nombre y apellido.',$('#nom'));
   const dg=tel.replace(/\D/g,'');if(dg.length<7)return fail('Revisá el teléfono.',$('#tel'));
   if(dir.length<5)return fail('Poné la dirección de entrega.',$('#dir'));
+  if(modo!=='dia'){const items=Object.entries(fcart).map(([prod,cant])=>({prod,cant}));const b=$('#enviar');b.disabled=true;b.textContent='Enviando…';
+    try{const r=await call('barda_pedido_fiesta',{p:{evento:modo,cliente:nom,tel,dir,pago,nota:$('#nota').value.trim(),items,web:$('#web').value}});
+      ['nom','tel','dir'].forEach(id=>ls.set('barda-'+id,$('#'+id).value.trim()));listo(r,nom)}catch(e){fail(e.message)}finally{b.textContent='Pedir';renderBar()}return}
   const items=Object.entries(cart).map(([k,c])=>k.startsWith('P|')?{prod:'Plato de fondo',vars:k.slice(2)?k.slice(2).split('|'):[],cant:c.cant,op:sinTxt(sinP)}:{prod:k,cant:c.cant,op:sinTxt(c.sin)});
   const b=$('#enviar');b.disabled=true;b.textContent='Enviando…';
   try{
@@ -217,22 +282,22 @@ $('#enviar').onclick=async()=>{
 };
 function listo(r,nom){
   const x=dOf(r.fecha);const fe=`${DL[x.getDay()]} ${x.getDate()}/${x.getMonth()+1}`;
-  const lines=r.items.map(i=>`${i.cant} × ${i.prod==='Plato de fondo'?i.op:i.prod+(i.op?' ('+i.op+')':'')}`);
-  const msg=`¡Hola Barda! Hice el pedido N° ${r.num} para el ${fe} (${r.turno}).\n${lines.join('\n')}\nTotal: ${money(r.total)} · ${pago}\nA nombre de ${nom}.`;
+  const lines=r.items.map(i=>/½ kg/.test(i.prod)?`${kgTxt(i.cant)} de ${i.prod.replace(' · ½ kg','')}`:/10 u\./.test(i.prod)?`${i.cant} × ${i.prod.replace(' · ',' (')})`:`${i.cant} × ${i.prod==='Plato de fondo'?i.op:i.prod+(i.op?' ('+i.op+')':'')}`);
+  const msg=`¡Hola Barda! Hice el pedido N° ${r.num}${r.evento?' de '+r.evento:''} para el ${fe}${r.evento?'':' ('+r.turno+')'}.\n${lines.join('\n')}\nTotal: ${money(r.total)} · ${pago}\nA nombre de ${nom}.`;
   $('#paso1').hidden=true;$('#bar').hidden=true;
   const s=$('#paso2');s.hidden=false;
-  s.innerHTML=`<h2 style="margin-top:30px">¡Pedido <span>recibido!</span></h2><div class="big">N° ${r.num}</div><p>Para el <b>${fe}</b> · ${esc(r.turno)} · reparto de 13 a 15 h</p>
-   <ul>${lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul><p class="tot2">Total ${money(r.total)}</p><p style="margin-top:-8px;color:var(--mut)">Incluye envío.</p>
+  s.innerHTML=`<h2 style="margin-top:30px">¡Pedido <span>recibido!</span></h2><div class="big">N° ${r.num}</div><p>${r.evento?'Pedido de <b>'+esc(r.evento)+'</b> · entrega el <b>'+fe+'</b>':'Para el <b>'+fe+'</b> · '+esc(r.turno)+' · reparto de 13 a 15 h'}</p>
+   <ul>${lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul><p class="tot2">Total ${money(r.total)}</p>${r.evento?'<p style="margin-top:-8px;color:var(--mut)">Si armaste un pack, te confirmamos el precio especial por WhatsApp.</p>':'<p style="margin-top:-8px;color:var(--mut)">Incluye envío.</p>'}
    ${pago==='Transferencia'?'<p>Te pasamos los datos para transferir por WhatsApp.</p>':'<p>Pagás en efectivo cuando llega.</p>'}
    <a class="btn wa" href="https://wa.me/${WA}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Avisar por WhatsApp</a>
    <button class="lnk" id="otro">Hacer otro pedido</button>`;
-  $('#otro').onclick=()=>{cart={};sinP=[];s.hidden=true;$('#paso1').hidden=false;$('#bar').hidden=false;render();scrollTo(0,0)};
+  $('#otro').onclick=()=>{cart={};sinP=[];fcart={};s.hidden=true;$('#paso1').hidden=false;$('#bar').hidden=false;render();scrollTo(0,0)};
   scrollTo(0,0);
 }
 (async()=>{
   try{dias=await call('barda_menu_web');dias.forEach(d=>{d.fecha=String(d.fecha).slice(0,10);d.cierre=String(d.cierre||'10:00')});
-    const q=new URLSearchParams(location.search).get('dia');dia=dias.find(d=>d.fecha===q)||dias[0]||null;turno=dia?dia.turnos[0]:null;render()}
-  catch(e){$('#menu').innerHTML=`<div class="empty">${esc(e.message)}</div>`}
+    const qs=new URLSearchParams(location.search),q=qs.get('dia'),qe=qs.get('especial');if(qe&&fiestasAbiertas().some(([k])=>k===qe))modo=qe;dia=dias.find(d=>d.fecha===q)||dias[0]||null;turno=dia?dia.turnos[0]:null;render()}
+  catch(e){renderModos();$('#menu').innerHTML=`<div class="empty">${esc(e.message)}</div>`}
 })();
 </script>
 </body>
