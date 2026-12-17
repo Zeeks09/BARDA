@@ -792,7 +792,7 @@ input,select,textarea{width:100%;min-height:44px;border:2px solid var(--line);bo
 
 <main class="wrap">
 <div id="aviso" role="alert"></div>
-<nav><button data-v="pedidos" aria-current="page">Pedidos</button><button data-v="menu">Menú</button><button data-v="prod">Producción</button><button data-v="rep">Reparto</button><button data-v="cli">Clientes</button><button data-v="num">Números</button><button data-v="stk">Stock</button><button data-v="gas">Gastos</button></nav>
+<nav><button data-v="pedidos" aria-current="page">Pedidos</button><button data-v="menu">Menú</button><button data-v="prod">Producción</button><button data-v="rep">Reparto</button><button data-v="cli">Clientes</button><button data-v="num">Números</button><button data-v="stk">Stock</button><button data-v="gas">Gastos</button><button data-v="caja">Caja</button></nav>
 <section id="v-pedidos" class="view on">
 <div class="big"><button class="add" id="nuevo">+ NUEVO PEDIDO</button></div>
 <div class="big" style="justify-content:flex-end;margin-top:-6px"><button class="ghost" id="mover" style="min-height:40px;font-size:14px">Pasar este turno a otro día</button></div>
@@ -835,6 +835,19 @@ input,select,textarea{width:100%;min-height:44px;border:2px solid var(--line);bo
 <h2>PLATOS DE FONDO MÁS PEDIDOS</h2><div class="card" id="nop"></div>
 <h2>TURNO Y PAGO</h2><div class="card" id="ntp"></div>
 </section>
+<section id="v-caja" class="view">
+<div class="note" style="color:#cfe0d8;margin-bottom:10px">Quién tiene la plata de Barda. Cada pedido cobrado suma a quien lo cobró, cada gasto resta a quien lo pagó, y las transferencias entre ustedes pasan la plata de uno a otro.</div>
+<div id="cres"></div>
+<div class="big"><button class="add" id="cnew" style="flex-basis:100%">+ REGISTRAR TRANSFERENCIA ENTRE SOCIOS</button></div>
+<h2>MOVIMIENTOS ENTRE SOCIOS</h2><div id="clist2"></div>
+</section>
+<dialog id="dcaja"><form id="fcaja"><h2 id="ctit">TRANSFERENCIA ENTRE SOCIOS</h2>
+<div class="two"><div><label for="cfe">Fecha</label><input type="date" id="cfe" required></div><div><label for="cmo">Monto</label><input id="cmo" type="number" inputmode="numeric" required min="1"></div></div>
+<div class="two"><div><label for="cde">Pasó</label><select id="cde"><option>Richard</option><option>Ezequiel</option></select></div><div><label for="ca">A</label><input id="ca" readonly></div></div>
+<label for="cdt">Detalle</label><input id="cdt" placeholder="Ej.: neto del lunes 14">
+<label for="cfo">Comprobante (opcional)</label><input type="file" id="cfo" accept="image/*,application/pdf"><div class="note" id="cfoi"></div>
+<div class="row" style="justify-content:space-between;margin-top:14px"><button type="button" class="ghost" id="cdel" style="color:#b3261e">Borrar</button><span style="display:flex;gap:8px"><button type="button" class="ghost" id="ccan">Cancelar</button><button class="add" id="cok">GUARDAR</button></span></div>
+</form></dialog>
 <section id="v-gas" class="view">
 <div class="big"><button class="add" id="gnew">+ CARGAR GASTO O TICKET</button></div>
 <div class="seg" id="gper" role="group" aria-label="Período" style="flex-wrap:wrap;margin-bottom:8px"><button data-p="hoy" aria-pressed="false">Hoy</button><button data-p="sem" aria-pressed="false">Esta semana</button><button data-p="mes" aria-pressed="true">Este mes</button><button data-p="todo" aria-pressed="false">Todo</button></div>
@@ -876,7 +889,7 @@ input,select,textarea{width:100%;min-height:44px;border:2px solid var(--line);bo
 <div id="its"></div>
 <button type="button" class="out" id="addit" style="width:100%;border-style:dashed">+ Agregar producto</button>
 <label for="nota">Notas</label><input id="nota" placeholder="Ej.: sin palta, tocar timbre 2">
-<div class="chk"><input type="checkbox" id="cob"><label for="cob" style="margin:0;color:var(--ink)">Ya está cobrado</label></div>
+<div class="chk"><input type="checkbox" id="cob"><label for="cob" style="margin:0;color:var(--ink)">Ya está cobrado</label><select id="cobq" aria-label="Quién cobró" style="width:auto;min-height:36px;margin-left:auto"><option value="Richard">Cobró Richard</option><option value="Ezequiel">Cobró Ezequiel</option></select></div>
 <div class="sum" id="fsum"></div>
 <div class="acts"><button type="button" class="out" id="cancel">Cancelar</button><button class="add" type="submit" id="gbtn">GUARDAR</button></div>
 </form>
@@ -1157,7 +1170,7 @@ $('#salir').onclick=()=>logout();
 
 $('#fecha').addEventListener('change',e=>{$('#rbox').style.display='none';lastRoute=null;fecha=e.target.value||today();docs=[];render();load()});
 document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{turno=b.dataset.t;ls.set('barda-turno',turno);render()});
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.removeAttribute('aria-current'));b.setAttribute('aria-current','page');document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));if(b.dataset.v==='cli')loadCli();if(b.dataset.v==='num'&&!$('#nd').value)setPer('sem');else if(b.dataset.v==='num')loadNum();if(b.dataset.v==='stk')loadStk();if(b.dataset.v==='menu')loadMenu();if(b.dataset.v==='gas'){if(!$('#gd').value)gPer('mes');else loadGas()}});
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.removeAttribute('aria-current'));b.setAttribute('aria-current','page');document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));if(b.dataset.v==='cli')loadCli();if(b.dataset.v==='num'&&!$('#nd').value)setPer('sem');else if(b.dataset.v==='num')loadNum();if(b.dataset.v==='stk')loadStk();if(b.dataset.v==='menu')loadMenu();if(b.dataset.v==='caja')loadCaja();if(b.dataset.v==='gas'){if(!$('#gd').value)gPer('mes');else loadGas()}});
 
 
 /* ===== MENÚ SEMANAL Y PEDIDOS WEB ===== */
@@ -1240,6 +1253,32 @@ async function chkWeb(){
   }catch(e){}
 }
 
+/* ===== CAJA ENTRE SOCIOS ===== */
+let cMovs=[],cEdit=null,cFoto=undefined;
+async function loadCaja(){
+  $('#cres').innerHTML='<div class="empty">Cargando…</div>';
+  try{const [R,M]=await Promise.all([rpc('barda_caja_resumen',{}),rpc('barda_caja_listar',{p_desde:'2026-01-01',p_hasta:'2099-12-31'})]);cMovs=M||[];
+    $('#cres').innerHTML=(R||[]).map(r=>`<div class="card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font:900 24px 'Barlow Condensed',sans-serif;text-transform:uppercase">${esc(r.socio)}</b><b style="font:900 30px 'Barlow Condensed',sans-serif;color:${+r.saldo<0?'#b3261e':'var(--g)'}">${money(r.saldo)}</b></div>
+      <div class="note">tiene en mano</div>
+      <div style="display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin-top:8px;font-size:14px"><span>Cobró de pedidos</span><b>+ ${money(r.cobrado)}</b><span>Pagó gastos</span><b>− ${money(r.gastos)}</b><span>Le pasó al socio</span><b>− ${money(r.enviado)}</b><span>Recibió del socio</span><b>+ ${money(r.recibido)}</b></div></div>`).join('');
+    $('#clist2').innerHTML=cMovs.length?cMovs.map(m=>`<div class="card" style="margin-bottom:8px;cursor:pointer" data-id="${m.id}"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(m.de)} → ${esc(m.a)}</b><b>${money(m.monto)}</b></div><div class="note">${dmy(m.fecha)}${m.detalle?' · '+esc(m.detalle):''}${m.tiene_foto?' · 📎 comprobante':''}</div></div>`).join(''):'<div class="empty">Todavía no hay transferencias registradas.</div>';
+    document.querySelectorAll('#clist2 [data-id]').forEach(c=>c.onclick=()=>abrirCaja(cMovs.find(m=>m.id===c.dataset.id)));
+  }catch(e){$('#cres').innerHTML='<div class="empty">No se pudo cargar la caja.</div>'}
+}
+const cSync=()=>{$('#ca').value=$('#cde').value==='Richard'?'Ezequiel':'Richard'};
+$('#cde').onchange=cSync;
+function abrirCaja(m){cEdit=m||null;cFoto=undefined;$('#ctit').textContent=m?'EDITAR TRANSFERENCIA':'TRANSFERENCIA ENTRE SOCIOS';
+  $('#cfe').value=m?String(m.fecha).slice(0,10):iso(new Date());$('#cmo').value=m?+m.monto:'';$('#cde').value=m?m.de:'Richard';cSync();$('#cdt').value=m?.detalle||'';$('#cfo').value='';
+  $('#cfoi').innerHTML=m?.tiene_foto?'<a href="#" id="cver">Ver comprobante</a>':'';$('#cdel').hidden=!m;$('#dcaja').showModal();
+  const v=$('#cver');if(v)v.onclick=async e=>{e.preventDefault();try{const f=await rpc('barda_caja_foto',{p_id:m.id});const w=window.open();w.document.write(f.startsWith('data:application/pdf')?`<iframe src="${f}" style="border:0;width:100%;height:100vh"></iframe>`:`<img src="${f}" style="max-width:100%">`)}catch(_){setStatus('No se pudo abrir el comprobante.')}}}
+$('#cnew').onclick=()=>abrirCaja(null);
+$('#ccan').onclick=()=>$('#dcaja').close();
+$('#cfo').onchange=async()=>{const f=$('#cfo').files[0];if(!f)return;try{cFoto=await shrink(f);$('#cfoi').textContent='Comprobante listo ✓'}catch(e){cFoto=undefined;$('#cfoi').textContent='Ese archivo es muy pesado.'}};
+$('#fcaja').onsubmit=async e=>{e.preventDefault();const b=$('#cok');b.disabled=true;
+  const p={id:cEdit?.id||'',fecha:$('#cfe').value,de:$('#cde').value,a:$('#ca').value,monto:+$('#cmo').value,detalle:$('#cdt').value.trim()};if(cFoto!==undefined)p.foto=cFoto;
+  try{await rpc('barda_caja_guardar',{p});$('#dcaja').close();setStatus('Transferencia guardada.');loadCaja()}catch(_){setStatus('No se pudo guardar.')}finally{b.disabled=false}};
+$('#cdel').onclick=async()=>{if(!cEdit||!confirm('¿Borrar esta transferencia?'))return;try{await rpc('barda_caja_borrar',{p_id:cEdit.id});$('#dcaja').close();loadCaja()}catch(_){setStatus('No se pudo borrar.')}};
+
 function itRow(i={prod:'Plato de fondo',op:'',cant:1}){
   const d=document.createElement('div');d.className='it';
   d.innerHTML=`<select aria-label="Producto">${PROD.map(([p])=>`<option ${p===i.prod?'selected':''}>${esc(p)}</option>`).join('')}</select><input aria-label="Opción" list="ops" placeholder="Opción (ej.: milanesa de pollo)" value="${esc(i.op)}"><input aria-label="Cantidad" type="number" min="1" inputmode="numeric" value="${esc(i.cant)}"><button type="button" aria-label="Quitar">×</button>`;
@@ -1249,7 +1288,7 @@ function readItems(){return [...document.querySelectorAll('#its .it')].map(d=>{c
 function fsum(){const t=readItems().reduce((a,i)=>a+i.cant*i.precio,0);$('#fsum').textContent='Total: '+money(t)}
 function openForm(o){
   editId=o?o.id:null;$('#ftit').textContent=o?'EDITAR COMANDA '+o.num:'NUEVO PEDIDO · '+turno.toUpperCase();
-  $('#cli').value=o?.cliente||'';$('#tel').value=o?.tel||'';$('#dir').value=o?.dir||'';$('#pago').value=o?.pago||'Transferencia';$('#nota').value=o?.nota||'';$('#cob').checked=!!o?.cobrado;
+  $('#cli').value=o?.cliente||'';$('#tel').value=o?.tel||'';$('#dir').value=o?.dir||'';$('#pago').value=o?.pago||'Transferencia';$('#nota').value=o?.nota||'';$('#cob').checked=!!o?.cobrado;$('#cobq').value=o?.cobra||ls.get('barda-cobra')||'Richard';
   $('#mv').style.display=o?'grid':'none';if(o){$('#ffe').value=o.fecha;$('#ftu').value=o.turno}
   $('#cinfo').textContent='';$('#its').innerHTML='';(o?.items?.length?o.items:[undefined]).forEach(i=>itRow(i));fsum();$('#dlg').showModal();$('#cli').focus();
 }
@@ -1258,7 +1297,7 @@ $('#addit').onclick=()=>{itRow({prod:'Bowl Barda',op:'',cant:1});fsum()};
 $('#cancel').onclick=()=>$('#dlg').close();
 $('#frm').addEventListener('submit',async e=>{
   e.preventDefault();const items=readItems();if(!items.length){itRow();return}
-  const body={cliente:$('#cli').value.trim(),tel:$('#tel').value.trim(),dir:$('#dir').value.trim(),pago:$('#pago').value,nota:$('#nota').value.trim(),cobrado:$('#cob').checked,items,total:items.reduce((a,i)=>a+i.cant*i.precio,0)};
+  const body={cliente:$('#cli').value.trim(),tel:$('#tel').value.trim(),dir:$('#dir').value.trim(),pago:$('#pago').value,nota:$('#nota').value.trim(),cobrado:$('#cob').checked,cobra:$('#cobq').value,items,total:items.reduce((a,i)=>a+i.cant*i.precio,0)};
   $('#gbtn').disabled=true;
   try{
     const nf=$('#ffe').value,nt=$('#ftu').value;
