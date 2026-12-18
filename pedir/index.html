@@ -217,39 +217,38 @@ const QRWA='<img src="img/qr-whatsapp.svg" alt="QR de WhatsApp de Barda" width="
 const waBox=(t,d,msg)=>`<div class="wabox">${QRWA}<div><b>${t}</b><p>${d}</p><a href="https://wa.me/${WA}${msg?'?text='+encodeURIComponent(msg):''}" target="_blank" rel="noopener">Escribinos por WhatsApp</a></div></div>`;
 function arAhora(){const p={};new Intl.DateTimeFormat('en-CA',{timeZone:'America/Argentina/Buenos_Aires',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date()).forEach(x=>p[x.type]=x.value);
   return{fecha:`${p.year}-${p.month}-${p.day}`,hora:+p.hour%24,min:+p.minute}}
-const FIESTAS={navidad:{tit:'Navidad',cls:'nav',color:'#D56314',hasta:'2026-12-23',limite:'miércoles 23/12',entrega:'jueves 24/12'},
-  anionuevo:{tit:'Año Nuevo',cls:'ano',color:'#7CC4EE',hasta:'2026-12-30',limite:'miércoles 30/12',entrega:'jueves 31/12'}};
-const FPROD=[
- {n:'Arrollado de pollo',kg:23000,ops:[['Arrollado de pollo · ½ kg','']]},
- {n:'Vitel toné',kg:25000,ops:[['Vitel toné · ½ kg','']]},
- {n:'Ensalada rusa o alemana',kg:20000,veg:true,ops:[['Ensalada rusa · ½ kg','Rusa'],['Ensalada alemana · ½ kg','Alemana']]},
- {n:'Torre de panqueques',kg:20000,veg:true,ops:[['Torre de panqueques · ½ kg','']]},
- {n:'Falafel con legumbres',u:20000,veg:true,desc:'Con hummus y babaganoush.',ops:[['Falafel con legumbres · 10 u. con hummus y babaganoush','']]}];
+let ESP=[];
 let modo='dia',fcart={};
 const kgTxt=h=>(h/2).toLocaleString('es-AR')+' kg';
-function fiestasAbiertas(){const f=arAhora().fecha;return Object.entries(FIESTAS).filter(([k,v])=>f<=v.hasta)}
-function renderModos(){const A=fiestasAbiertas();if(!A.length){$('#modos').innerHTML='';return}
-  $('#modos').innerHTML=`<button role="tab" data-m="dia" aria-selected="${modo==='dia'}">Menú del día</button>`+A.map(([k,v])=>`<button role="tab" class="${v.cls}" data-m="${k}" aria-selected="${modo===k}">Especial ${v.tit}</button>`).join('');
+const espAct=()=>ESP.find(e=>e.slug===modo);
+const DLL=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+function fechaLarga(f){const x=dOf(String(f).slice(0,10));return `${DLL[x.getDay()]} ${x.getDate()}/${x.getMonth()+1}`}
+function hastaTxt(h){const [f,t]=String(h).replace('T',' ').split(' ');const hm=(t||'23:59').slice(0,5);return fechaLarga(f)+(hm==='23:59'?'':' a las '+hm+' h')}
+function fiestasAbiertas(){return ESP.map(e=>[e.slug,e])}
+const txtCol=c=>{const h=String(c||'#014D3D').replace('#','');const r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);return (r*299+g*587+b*114)/1000>150?'var(--t)':'#fff'};
+function renderModos(){if(!ESP.length){$('#modos').innerHTML='';return}
+  $('#modos').innerHTML=`<button role="tab" data-m="dia" aria-selected="${modo==='dia'}">Menú del día</button>`+ESP.map(e=>`<button role="tab" data-m="${esc(e.slug)}" aria-selected="${modo===e.slug}" style="${modo===e.slug?`background:${esc(e.color)};border-color:${esc(e.color)};color:${txtCol(e.color)}`:''}">${esc(e.titulo)}</button>`).join('');
   $('#modos').querySelectorAll('button').forEach(b=>b.onclick=()=>{modo=b.dataset.m;cart={};sinP=[];fcart={};$('#err').style.display='none';render()})}
 function renderAviso(){
   if(modo!=='dia'){$('#aviso').innerHTML='';return}
   const a=arAhora(),dw=dOf(a.fecha).getDay(),hoyAbierto=dias.some(d=>d.fecha===a.fecha);
   $('#aviso').innerHTML=(dw>=1&&dw<=5&&a.hora>=10&&!hoyAbierto)?waBox('Los pedidos de hoy cerraron a las 10 h','¿Te quedaste sin pedir? Escribinos por WhatsApp y vemos si llegamos. Igual podés dejar tu pedido para otro día acá abajo.','¡Hola Barda! Quería saber si todavía puedo pedir para hoy.'):'';
 }
+function combosDe(p){const G=(p.grupos||[]).filter(g=>g.ops&&g.ops.length);let out=[[]];G.forEach(g=>{const n=[];out.forEach(c=>g.ops.forEach(o=>n.push([...c,o])));out=n});return out}
+const fkey=(i,v)=>i+'|'+v.join('|');
 function renderFiesta(){
-  const F=FIESTAS[modo];
-  let h=`<div class="fhead" style="background:${F.color}"><b>Mesa de ${F.tit}</b><span>Pedidos hasta el ${F.limite} · entrega el ${F.entrega}</span></div>
-  <p style="color:var(--mut);margin:10px 0">Clásicos de las fiestas, hechos en nuestra cocina de Neuquén. Se vende por kilo: sumá de a medio kilo.</p>
-  <div class="pack"><b>PACK</b>Armá tu pack de hasta 3 platos con precio especial: te confirmamos el precio por WhatsApp.</div>`;
-  FPROD.forEach(p=>{const n=p.ops.reduce((s,o)=>s+(fcart[o[0]]||0),0);
-    h+=`<article class="card ${n?'on':''}"><div class="ch"><div class="info"><span class="tag">${p.u?'10 unidades':'Por kilo'}</span><h3>${esc(p.n)}${p.veg?' '+LEAF:''}</h3>${p.desc?`<p>${esc(p.desc)}</p>`:''}<div class="price">${money(p.kg||p.u)} <small>${p.u?'las 10 unidades':'el kilo'}</small></div></div>
-    ${p.ops.length===1?fstep(p.ops[0][0],p):''}</div>
-    ${p.ops.length>1?`<div class="vars"><small>Elegí cuál:</small>${p.ops.map(o=>`<div class="vrow ${fcart[o[0]]?'on':''}"><div><b>${esc(o[1])}</b></div>${fstep(o[0],p)}</div>`).join('')}</div>`:''}</article>`});
+  const E=espAct();if(!E){modo='dia';render();return}
+  let h=`<div class="fhead" style="background:${esc(E.color)};color:${txtCol(E.color)}"><b>${esc(E.titulo)}</b><span>Pedidos hasta el ${hastaTxt(E.hasta)} · entrega el ${fechaLarga(E.entrega)}</span></div>
+  ${E.nota?`<p style="color:var(--mut);margin:10px 0">${esc(E.nota)}</p>`:''}${E.productos.some(p=>p.unidad==='kg')?'<p style="color:var(--mut);margin:0 0 10px">Lo que se vende por kilo se pide de a medio kilo.</p>':''}`;
+  E.productos.forEach((p,i)=>{const C=combosDe(p),kg=p.unidad==='kg';const n=C.reduce((s,c)=>s+(fcart[fkey(i,c)]||0),0);
+    h+=`<article class="card ${n?'on':''}"><div class="ch"><div class="info"><span class="tag">${kg?'Por kilo':esc(p.unidad)}</span><h3>${esc(p.n)}${p.veg?' '+LEAF:''}</h3>${p.desc?`<p>${esc(p.desc)}</p>`:''}<div class="price">${money(p.precio)} <small>${kg?'el kilo':'la '+esc(p.unidad)}</small></div></div>
+    ${C.length===1&&!C[0].length?fstep(fkey(i,[]),kg,p.n):''}</div>
+    ${C[0].length?`<div class="vars"><small>Elegí ${esc((p.grupos||[]).map(g=>g.t.toLowerCase()).join(' y '))}:</small>${C.map(c=>`<div class="vrow ${fcart[fkey(i,c)]?'on':''}"><div><b>${esc(c.join(' · '))}</b></div>${fstep(fkey(i,c),kg,c.join(' '))}</div>`).join('')}</div>`:''}</article>`});
   $('#menu').innerHTML=h;
   document.querySelectorAll('.fst').forEach(st=>st.querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=st.dataset.key;fcart[k]=Math.max(0,Math.min(40,(fcart[k]||0)+(b.dataset.a==='+'?1:-1)));if(!fcart[k])delete fcart[k];renderFiesta();renderBar()}));
 }
-function fstep(k,p){const n=fcart[k]||0;return `<div class="step fst" data-key="${esc(k)}">${n?`<button type="button" data-a="-" aria-label="Menos">−</button><output style="min-width:${p.u?22:56}px">${p.u?n:kgTxt(n)}</output>`:''}<button type="button" data-a="+" class="${n?'':'add'}" aria-label="Agregar ${esc(p.n)}">+</button></div>`}
-function fTotal(){return Object.entries(fcart).reduce((s,[k,n])=>{const p=FPROD.find(p=>p.ops.some(o=>o[0]===k));return s+(p.u?p.u*n:p.kg/2*n)},0)}
+function fstep(k,kg,label){const n=fcart[k]||0;return `<div class="step fst" data-key="${esc(k)}">${n?`<button type="button" data-a="-" aria-label="Menos">−</button><output style="min-width:${kg?56:22}px">${kg?kgTxt(n):n}</output>`:''}<button type="button" data-a="+" class="${n?'':'add'}" aria-label="Agregar ${esc(label)}">+</button></div>`}
+function fTotal(){const E=espAct();if(!E)return 0;return Object.entries(fcart).reduce((s,[k,n])=>{const p=E.productos[+k.split('|')[0]];return s+(p.unidad==='kg'?p.precio/2:p.precio)*n},0)}
 
 function total(){if(modo!=='dia')return fTotal();return Object.entries(cart).reduce((s,[k,c])=>s+(k.startsWith('P|')?+dia.plato_precio:BOWL_P)*c.cant,0)}
 function renderBar(){const n=modo==='dia'?Object.values(cart).reduce((s,c)=>s+c.cant,0):Object.keys(fcart).length;$('#tot').innerHTML=`${money(total())}<small>${n?n+(modo==='dia'?(n>1?' platos':' plato'):(n>1?' productos':' producto')):'Elegí tus platos'}</small>`;$('#enviar').disabled=!n}
@@ -269,8 +268,8 @@ $('#enviar').onclick=async()=>{
   if(nom.length<5||!nom.includes(' '))return fail('Poné tu nombre y apellido.',$('#nom'));
   const dg=tel.replace(/\D/g,'');if(dg.length<7)return fail('Revisá el teléfono.',$('#tel'));
   if(dir.length<5)return fail('Poné la dirección de entrega.',$('#dir'));
-  if(modo!=='dia'){const items=Object.entries(fcart).map(([prod,cant])=>({prod,cant}));const b=$('#enviar');b.disabled=true;b.textContent='Enviando…';
-    try{const r=await call('barda_pedido_fiesta',{p:{evento:modo,cliente:nom,tel,dir,pago,nota:$('#nota').value.trim(),items,web:$('#web').value}});
+  if(modo!=='dia'){const E=espAct();const items=Object.entries(fcart).map(([k,cant])=>{const [i,...v]=k.split('|');return{i:+i,vars:v.filter(x=>x!==''),cant}});const b=$('#enviar');b.disabled=true;b.textContent='Enviando…';
+    try{const r=await call('barda_pedido_especial',{p:{especial:E.id,cliente:nom,tel,dir,pago,nota:$('#nota').value.trim(),items,web:$('#web').value}});
       ['nom','tel','dir'].forEach(id=>ls.set('barda-'+id,$('#'+id).value.trim()));listo(r,nom)}catch(e){fail(e.message)}finally{b.textContent='Pedir';renderBar()}return}
   const items=Object.entries(cart).map(([k,c])=>k.startsWith('P|')?{prod:'Plato de fondo',vars:k.slice(2)?k.slice(2).split('|'):[],cant:c.cant,op:sinTxt(sinP)}:{prod:k,cant:c.cant,op:sinTxt(c.sin)});
   const b=$('#enviar');b.disabled=true;b.textContent='Enviando…';
@@ -282,12 +281,12 @@ $('#enviar').onclick=async()=>{
 };
 function listo(r,nom){
   const x=dOf(r.fecha);const fe=`${DL[x.getDay()]} ${x.getDate()}/${x.getMonth()+1}`;
-  const lines=r.items.map(i=>/½ kg/.test(i.prod)?`${kgTxt(i.cant)} de ${i.prod.replace(' · ½ kg','')}`:/10 u\./.test(i.prod)?`${i.cant} × ${i.prod.replace(' · ',' (')})`:`${i.cant} × ${i.prod==='Plato de fondo'?i.op:i.prod+(i.op?' ('+i.op+')':'')}`);
+  const lines=r.items.map(i=>/ · ½ kg$/.test(i.prod)?`${kgTxt(i.cant)} de ${i.prod.replace(' · ½ kg','')}`:r.evento?`${i.cant} × ${i.prod}`:`${i.cant} × ${i.prod==='Plato de fondo'?i.op:i.prod+(i.op?' ('+i.op+')':'')}`);
   const msg=`¡Hola Barda! Hice el pedido N° ${r.num}${r.evento?' de '+r.evento:''} para el ${fe}${r.evento?'':' ('+r.turno+')'}.\n${lines.join('\n')}\nTotal: ${money(r.total)} · ${pago}\nA nombre de ${nom}.`;
   $('#paso1').hidden=true;$('#bar').hidden=true;
   const s=$('#paso2');s.hidden=false;
   s.innerHTML=`<h2 style="margin-top:30px">¡Pedido <span>recibido!</span></h2><div class="big">N° ${r.num}</div><p>${r.evento?'Pedido de <b>'+esc(r.evento)+'</b> · entrega el <b>'+fe+'</b>':'Para el <b>'+fe+'</b> · '+esc(r.turno)+' · reparto de 13 a 15 h'}</p>
-   <ul>${lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul><p class="tot2">Total ${money(r.total)}</p>${r.evento?'<p style="margin-top:-8px;color:var(--mut)">Si armaste un pack, te confirmamos el precio especial por WhatsApp.</p>':'<p style="margin-top:-8px;color:var(--mut)">Incluye envío.</p>'}
+   <ul>${lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul><p class="tot2">Total ${money(r.total)}</p>${r.evento?(/pack/i.test(espAct()?.nota||'')?'<p style="margin-top:-8px;color:var(--mut)">Si armaste un pack, te confirmamos el precio especial por WhatsApp.</p>':''):'<p style="margin-top:-8px;color:var(--mut)">Incluye envío.</p>'}
    ${pago==='Transferencia'?'<p>Te pasamos los datos para transferir por WhatsApp.</p>':'<p>Pagás en efectivo cuando llega.</p>'}
    <a class="btn wa" href="https://wa.me/${WA}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Avisar por WhatsApp</a>
    <button class="lnk" id="otro">Hacer otro pedido</button>`;
@@ -295,6 +294,7 @@ function listo(r,nom){
   scrollTo(0,0);
 }
 (async()=>{
+  try{ESP=await call('barda_especiales_web').catch(()=>[])||[];ESP.forEach(e=>{e.productos=e.productos||[]});}catch(_){ESP=[]}
   try{dias=await call('barda_menu_web');dias.forEach(d=>{d.fecha=String(d.fecha).slice(0,10);d.cierre=String(d.cierre||'10:00')});
     const qs=new URLSearchParams(location.search),q=qs.get('dia'),qe=qs.get('especial');if(qe&&fiestasAbiertas().some(([k])=>k===qe))modo=qe;dia=dias.find(d=>d.fecha===q)||dias[0]||null;turno=dia?dia.turnos[0]:null;render()}
   catch(e){renderModos();$('#menu').innerHTML=`<div class="empty">${esc(e.message)}</div>`}

@@ -801,6 +801,11 @@ input,select,textarea{width:100%;min-height:44px;border:2px solid var(--line);bo
 <section id="v-menu" class="view">
 <div class="big"><button class="add" id="mlink" style="flex-basis:100%">COPIAR LINK PARA CLIENTES</button></div>
 <div class="note" style="color:#cfe0d8;margin:-4px 0 12px">Prendé los días que toman pedidos y cargá el plato. El Bowl Barda sale todos los días y el bowl del día se pone solo según el día. Los clientes piden en <b style="color:#fff">barda.neuzeker.com/pedir</b>.</div>
+<h2>ESPECIALES · FIESTAS Y SÁBADOS</h2>
+<div class="note" style="color:#cfe0d8;margin:-4px 0 10px">Cada especial aparece como una pestaña en la página de pedidos mientras esté abierto y antes de su hora de cierre.</div>
+<div id="espl"></div>
+<div class="big" style="flex-wrap:wrap;gap:8px"><button class="add" data-tpl="sor" style="flex:1">+ SÁBADO DE SORRENTINOS</button><button class="add" data-tpl="can" style="flex:1">+ SÁBADO DE CANELONES</button><button class="ghost" data-tpl="otro" style="flex-basis:100%;background:var(--cr);color:var(--g)">+ OTRO ESPECIAL</button></div>
+<h2>MENÚ DE LA SEMANA</h2>
 <div class="wk"><button id="mprev" aria-label="Semana anterior">‹</button><b id="mtit"></b><button id="mnext" aria-label="Semana siguiente">›</button></div>
 <div id="mdias"></div>
 <div class="big"><button class="ghost" id="mcopy" style="flex-basis:100%">Copiar platos de la semana anterior</button></div>
@@ -1151,7 +1156,7 @@ $('#reparto').addEventListener('click',async e=>{const b=e.target.closest('butto
   const txt=b.dataset.w==='camino'?`¡Hola ${nom}! Tu pedido de Barda ya está en camino 🛵\n${it}\n${cobro}`:`¡Hola ${nom}! Estoy en la puerta con tu pedido de Barda 🛎️\n${cobro}`;
   window.open('https://wa.me/'+waNum(o.tel)+'?text='+encodeURIComponent(txt),'_blank');
   if(b.dataset.w==='camino'&&o.estado!=='En camino'&&o.estado!=='Entregado'){o.estado='En camino';render();try{await rpc('barda_guardar',{p:{id:o.id,estado:'En camino'}})}catch(err){}}});
-function start(){loadCli();$('#login').style.display='none';clearInterval(poll);load();poll=setInterval(()=>{if(!document.hidden&&!$('#dlg').open)load(true);if(!document.hidden)chkWeb()},10000);chkWeb()}
+function start(){loadCli();$('#login').style.display='none';clearInterval(poll);load();poll=setInterval(()=>{if(!document.hidden&&!$('#dlg').open)load(true);if(!document.hidden)chkWeb()},10000);chkWeb();loadEsp()}
 function logout(msg){clearInterval(poll);if(ses&&!msg)fetch(AUTH+'logout',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+ses.at}}).catch(()=>{});ses=null;ls.set('barda-ses',null);ls.set('barda-pin',null);docs=[];render();$('#login').style.display='flex';$('#lerr').textContent=msg||'';$('#lpass').value=''}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ses)load(true)});
 
@@ -1200,7 +1205,7 @@ function parseVars(t){const G=[];let g=null;
   return G.filter(g=>g.ops.length)}
 function varsTxt(G){return(Array.isArray(G)?G:[]).map(g=>g.titulo+':\n'+g.ops.map(o=>[o.n,o.kcal||'',o.veg?'veg':''].filter(Boolean).join(', ')).join('\n')).join('\n')}
 function semana(){return[...Array(7)].map((_,i)=>{const d=new Date(mWeek);d.setDate(d.getDate()+i);return d})}
-async function loadMenu(){
+async function loadMenu(){loadEsp();
   if(!mWeek){const t=new Date();mWeek=lunes(t);if(t.getDay()===6||t.getDay()===0)mWeek.setDate(mWeek.getDate()+7)}
   const D=semana();$('#mtit').textContent=`${D[0].getDate()}/${D[0].getMonth()+1} al ${D[6].getDate()}/${D[6].getMonth()+1}`;
   $('#mdias').innerHTML='<div class="empty">Cargando…</div>';
@@ -1232,7 +1237,7 @@ function renderMenuSem(){
       <div><label>Turnos</label><div class="tchk"><label><input type="checkbox" data-k="tm" ${r.turnos.includes('Mediodía')?'checked':''}>Med.</label><label><input type="checkbox" data-k="tn" ${r.turnos.includes('Noche')?'checked':''}>Noche</label></div></div></div>
       <div class="row" style="justify-content:space-between;margin-top:8px;align-items:center"><span class="note" data-k="msg"></span><button class="add" data-k="save" style="min-height:44px;padding:0 18px">GUARDAR</button></div>
     </div></div>`}).join('');
-  document.querySelectorAll('.md').forEach(card=>{
+  document.querySelectorAll('#mdias .md').forEach(card=>{
     const q=k=>card.querySelector(`[data-k="${k}"]`),f=card.dataset.f;
     const guardar=async()=>{
       const tur=[q('tm').checked&&'Mediodía',q('tn').checked&&'Noche'].filter(Boolean);
@@ -1321,8 +1326,55 @@ $('#acan').onclick=()=>$('#darq').close();
 $('#farq').onsubmit=async e=>{e.preventDefault();const b=$('#aok');b.disabled=true;
   try{await rpc('barda_arqueo_guardar',{p:{fecha:$('#afe').value,socio:$('#aso').value,monto:+$('#amo').value,nota:$('#ano').value.trim()}});$('#darq').close();setStatus('Caja contada.');loadCaja()}catch(_){setStatus('No se pudo guardar.')}finally{b.disabled=false}};
 
+/* ===== ESPECIALES (fiestas y sábados) ===== */
+let ESPS=[];
+const ECOL=[['#D56314','Naranja'],['#7CC4EE','Celeste'],['#014D3D','Verde']];
+function prodTxt(P){return (P||[]).map(p=>[p.n,p.precio||0,p.unidad||'kg',p.veg?'veg':'',(p.grupos||[]).map(g=>g.t+': '+g.ops.join(', ')).join(' ; '),p.desc||''].join(' | ').replace(/( \| )+$/,'')).join('\n')}
+function parseProd(t){return t.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const f=l.split('|').map(x=>x.trim());const o={n:f[0],precio:+String(f[1]||'0').replace(/\D/g,'')||0,unidad:(f[2]||'kg').toLowerCase()==='kg'?'kg':(f[2]||'unidad')};
+  if(/^veg/i.test(f[3]||''))o.veg=true;const G=(f[4]||'').split(';').map(x=>x.trim()).filter(Boolean).map(g=>{const i=g.indexOf(':');return i<0?{t:'Opción',ops:g.split(',').map(x=>x.trim()).filter(Boolean)}:{t:g.slice(0,i).trim(),ops:g.slice(i+1).split(',').map(x=>x.trim()).filter(Boolean)}}).filter(g=>g.ops.length);
+  if(G.length)o.grupos=G;if(f[5])o.desc=f[5];return o})}
+function espItemNames(e){const out=[];(e.productos||[]).forEach(p=>{let C=[[]];(p.grupos||[]).forEach(g=>{const n=[];C.forEach(c=>g.ops.forEach(o=>n.push([...c,o])));C=n});
+  C.forEach(c=>out.push([[p.n,...c].join(' · ')+(p.unidad==='kg'?' · ½ kg':' · '+p.unidad),p.unidad==='kg'?p.precio/2:p.precio]))});return out}
+function sumarProdEsp(){ESPS.forEach(e=>espItemNames(e).forEach(([n,pr])=>{if(!PRICE[n]&&pr>0){PROD.push([n,pr]);PRICE[n]=pr}}))}
+async function loadEsp(){try{ESPS=await rpc('barda_especiales_listar',{})||[];sumarProdEsp();renderEsp()}catch(e){$('#espl').innerHTML='<div class="empty">No se pudieron cargar los especiales.</div>'}}
+function proxSab(){const d=new Date();d.setDate(d.getDate()+((6-d.getDay()+7)%7||7));return d}
+function nuevoEsp(t){const s=proxSab(),v=new Date(s);v.setDate(s.getDate()-1);
+  const base={id:'',titulo:'Especial',color:'#014D3D',entrega:iso(s),hasta:iso(v)+'T20:00',activo:false,nota:'Menú de sábado para freezar: vienen listos para congelar.',productos:[],_nuevo:true};
+  if(t==='sor')Object.assign(base,{titulo:'Sábado de sorrentinos',productos:[{n:'Sorrentinos caseros',precio:15000,unidad:'caja',grupos:[{t:'Relleno',ops:['Calabaza y nuez','Verdura','Jamón y queso']},{t:'Salsa',ops:['Pesto','Calabaza','Fileto']}]}]});
+  if(t==='can')Object.assign(base,{titulo:'Sábado de canelones',productos:[{n:'Canelones caseros',precio:0,unidad:'bandeja'}]});
+  if(t==='otro')Object.assign(base,{color:'#D56314',nota:''});
+  ESPS.unshift(base);renderEsp(0)}
+document.querySelectorAll('[data-tpl]').forEach(b=>b.onclick=()=>nuevoEsp(b.dataset.tpl));
+function renderEsp(abrir){
+  const ahora=new Date();
+  $('#espl').innerHTML=ESPS.length?ESPS.map((e,i)=>{const h=String(e.hasta).replace(' ','T').slice(0,16),cerr=new Date(h)<ahora;
+    const est=e._nuevo?'Sin guardar':!e.activo?'Borrador':cerr?'Cerrado':'Abierto';
+    return `<details class="md ${e.activo&&!cerr?'on':''}" data-i="${i}" ${abrir===i?'open':''} style="display:block"><summary style="cursor:pointer;list-style:none"><div class="mh"><b><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${esc(e.color)};margin-right:6px"></span>${esc(e.titulo)}<small>Entrega ${dmy(String(e.entrega).slice(0,10))} · pedidos hasta ${dmy(h.slice(0,10))} ${h.slice(11,16)} h</small></b><span class="note" style="font-weight:800;color:${est==='Abierto'?'var(--g)':'#b3261e'}">${est}</span></div></summary>
+    <div class="body" style="display:block">
+      <label>Nombre de la pestaña</label><input data-k="tit" value="${esc(e.titulo)}">
+      <div class="two"><div><label>Entrega</label><input type="date" data-k="ent" value="${esc(String(e.entrega).slice(0,10))}"></div><div><label>Pedidos hasta</label><input type="datetime-local" data-k="has" value="${esc(h)}"></div></div>
+      <label>Color</label><select data-k="col">${ECOL.map(([c,n])=>`<option value="${c}" ${c===e.color?'selected':''}>${n}</option>`).join('')}</select>
+      <label>Texto para los clientes</label><input data-k="not" value="${esc(e.nota||'')}" placeholder="Ej.: vienen listos para congelar">
+      <label>Productos (uno por línea)</label><textarea data-k="pro" rows="5">${esc(prodTxt(e.productos))}</textarea>
+      <div class="note">Formato: <b>nombre | precio | unidad | veg | opciones | descripción</b>. Unidad <b>kg</b> = se pide de a medio kilo; otra palabra (caja, bandeja, 10 u.) = por unidad. Opciones: <i>Relleno: Verdura, Calabaza ; Salsa: Pesto, Fileto</i>.</div>
+      <label class="sw" style="margin-top:10px;color:var(--ink)"><input type="checkbox" data-k="act" ${e.activo?'checked':''}>Abierto a pedidos</label>
+      <div class="row" style="justify-content:space-between;margin-top:10px;align-items:center;gap:8px;flex-wrap:wrap"><span class="note" data-k="msg"></span>
+        <span style="display:flex;gap:8px">${e.id?`<button type="button" class="ghost" data-k="lnk" style="background:#fff;color:var(--g)">Copiar link</button><button type="button" class="ghost" data-k="del" style="background:#fff;color:#b3261e">Borrar</button>`:''}<button type="button" class="add" data-k="sav" style="min-height:44px;padding:0 18px">GUARDAR</button></span></div>
+    </div></details>`}).join(''):'<div class="empty">No hay especiales cargados.</div>';
+  document.querySelectorAll('#espl details').forEach(card=>{const i=+card.dataset.i,e=ESPS[i],q=k=>card.querySelector(`[data-k="${k}"]`);
+    q('sav').onclick=async()=>{const pr=parseProd(q('pro').value);if(!q('tit').value.trim()||!q('ent').value||!q('has').value){q('msg').textContent='Completá nombre, entrega y cierre.';return}
+      if(q('act').checked&&pr.some(p=>!p.precio)){q('msg').textContent='Hay productos sin precio: no se puede abrir.';return}
+      q('sav').disabled=true;q('msg').textContent='Guardando…';
+      try{const r=await rpc('barda_especial_guardar',{p:{id:e.id||'',titulo:q('tit').value.trim(),color:q('col').value,entrega:q('ent').value,hasta:q('has').value,activo:q('act').checked,nota:q('not').value.trim(),productos:pr}});
+        ESPS[i]=r;sumarProdEsp();renderEsp(i);setStatus('Especial guardado.')}catch(err){q('msg').textContent='No se pudo guardar.';q('sav').disabled=false}};
+    const l=q('lnk');if(l)l.onclick=async()=>{const t=`¡Hola! Ya podés pedir ${e.titulo} acá 👇\nhttps://barda.neuzeker.com/pedir/?especial=${e.slug}`;try{await navigator.clipboard.writeText(t);setStatus('Link copiado.')}catch(_){prompt('Copiá este mensaje:',t)}};
+    const d=q('del');if(d)d.onclick=async()=>{if(!confirm('¿Borrar este especial? Los pedidos que ya entraron no se borran.'))return;try{await rpc('barda_especial_borrar',{p_id:e.id});ESPS.splice(i,1);renderEsp()}catch(_){setStatus('No se pudo borrar.')}};
+  });
+}
+
 function itRow(i={prod:'Plato de fondo',op:'',cant:1}){
   const d=document.createElement('div');d.className='it';
+  if(i.prod&&!PRICE[i.prod]){PROD.push([i.prod,+i.precio||0]);PRICE[i.prod]=+i.precio||0}
   d.innerHTML=`<select aria-label="Producto">${PROD.map(([p])=>`<option ${p===i.prod?'selected':''}>${esc(p)}</option>`).join('')}</select><input aria-label="Opción" list="ops" placeholder="Opción (ej.: milanesa de pollo)" value="${esc(i.op)}"><input aria-label="Cantidad" type="number" min="1" inputmode="numeric" value="${esc(i.cant)}"><button type="button" aria-label="Quitar">×</button>`;
   d.querySelector('button').onclick=()=>{d.remove();fsum()};d.oninput=fsum;$('#its').append(d);
 }
