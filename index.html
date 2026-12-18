@@ -930,6 +930,8 @@ const URL_='https://wyumpaadaahgvdoltqfi.supabase.co/rest/v1/rpc/';
 const KEY='sb_publishable_USxHAWAFogmp83T2mFQR5A_1CeY_Yum';
 const PROD=[['Plato de fondo',12500],['Bowl Barda',11500],['Bowl Neuquén',11500],['Bowl Limay',11500],['Bowl Confluencia',11500],['Bowl Aluminé',11500],['Bowl Pulmarí',11500],['Sorrentinos (caja)',15000],['Arrollado de pollo · ½ kg',11500],['Vitel toné · ½ kg',12500],['Ensalada rusa · ½ kg',10000],['Ensalada alemana · ½ kg',10000],['Torre de panqueques · ½ kg',10000],['Falafel con legumbres · 10 u. con hummus y babaganoush',20000]];
 const PRICE=Object.fromEntries(PROD);
+const PRICE27=Object.fromEntries(PROD.filter(([n])=>n==='Plato de fondo'||n.startsWith('Bowl ')).map(([n])=>[n,n==='Plato de fondo'?14500:15500]));
+const PR=(n,f)=>(String(f||'')>='2027-01-01'&&PRICE27[n])||PRICE[n]||0;
 const ESTADOS=['Recibido','En armado','Listo','En camino','Entregado'];
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1019,7 +1021,7 @@ async function loadNum(){
   let pl=0,bw=0,so=0,un=0,ven=0,deb=0;const prod={},op={},dia={},tur={},pag={};
   R.forEach(o=>{const t=+o.total||0;ven+=t;if(!o.cobrado)deb+=t;tur[o.turno]=(tur[o.turno]||0)+1;pag[o.pago]=(pag[o.pago]||0)+t;
     const D=dia[o.fecha]||(dia[o.fecha]={u:0,v:0,p:0});D.v+=t;D.p++;
-    (o.items||[]).forEach(i=>{const c=+i.cant||0;un+=c;D.u+=c;prod[i.prod]=prod[i.prod]||{c:0,v:0};prod[i.prod].c+=c;prod[i.prod].v+=c*(+i.precio||PRICE[i.prod]||0);
+    (o.items||[]).forEach(i=>{const c=+i.cant||0;un+=c;D.u+=c;prod[i.prod]=prod[i.prod]||{c:0,v:0};prod[i.prod].c+=c;prod[i.prod].v+=c*(+i.precio||PR(i.prod,o.fecha));
       if(i.prod==='Plato de fondo'){pl+=c;const k=(i.op||'Sin detalle').trim().toLowerCase();op[k]=(op[k]||0)+c}else if(i.prod.startsWith('Bowl'))bw+=c;else so+=c})});
   const dias=Object.keys(dia).length;let km=0;try{(await rpc('barda_recorridos_rango',{p_desde:a,p_hasta:h})||[]).forEach(x=>km+=+x.km)}catch(e){}
   $('#nk').innerHTML=[['Pedidos',R.length],['Unidades',un],['Platos de fondo',pl],['Bowls',bw],['Sorrentinos',so],['Vendido',money(ven),1],['Ticket promedio',money(R.length?ven/R.length:0)],['Promedio por día',dias?Math.round(un/dias)+' u.':'0'],['Falta cobrar',money(deb)],['Km recorridos',km.toFixed(1).replace('.',',')+' km']].map(([x,y,c])=>`<div class="kpi ${c?'acc':''}"><span>${x}</span><b>${y}</b></div>`).join('');
@@ -1215,7 +1217,7 @@ async function loadMenu(){loadEsp();
 }
 function renderMenuSem(){
   const hoy=iso(new Date());
-  $('#mdias').innerHTML=semana().map(d=>{const f=iso(d),r=mRows[f]||{fecha:f,habilitado:false,plato:'',plato_ings:'',plato_precio:12500,turnos:['Mediodía'],cierre:'10:00:00'};
+  $('#mdias').innerHTML=semana().map(d=>{const f=iso(d),r=mRows[f]||{fecha:f,habilitado:false,plato:'',plato_ings:'',plato_precio:f>='2027-01-01'?14500:12500,turnos:['Mediodía'],cierre:'10:00:00'};
     const on=!!mRows[f]&&r.habilitado,bd=BOWL_DIA[d.getDay()],past=f<hoy;
     return `<div class="md ${on?'on':'off'}" data-f="${f}">
     <div class="mh"><b>${DNOM[d.getDay()]} ${d.getDate()}/${d.getMonth()+1}<small>${bd?'Bowl Barda + '+esc(bd):'Bowl Barda'}${past?' · ya pasó':''}</small></b>
@@ -1243,7 +1245,7 @@ function renderMenuSem(){
       const tur=[q('tm').checked&&'Mediodía',q('tn').checked&&'Noche'].filter(Boolean);
       if(!tur.length){q('msg').textContent='Elegí al menos un turno.';return}
       q('save').disabled=true;q('msg').textContent='Guardando…';
-      try{const r=await rpc('barda_menu_guardar',{p:{fecha:f,habilitado:q('hab').checked,plato:q('plato').value.trim(),plato_ings:q('ings').value.trim(),plato_precio:+q('precio').value||12500,plato_desc:q('desc').value.trim(),plato_gramos:+q('gramos').value||560,variantes:parseVars(q('vars').value),...(q('bowl').value==='__auto'?{}:{bowl_dia:q('bowl').value}),bowl_barda:q('barda').checked,bowl_nota:q('bnota').value.trim(),turnos:tur,cierre:q('cierre').value||'10:00'}});
+      try{const r=await rpc('barda_menu_guardar',{p:{fecha:f,habilitado:q('hab').checked,plato:q('plato').value.trim(),plato_ings:q('ings').value.trim(),plato_precio:+q('precio').value||(f>='2027-01-01'?14500:12500),plato_desc:q('desc').value.trim(),plato_gramos:+q('gramos').value||560,variantes:parseVars(q('vars').value),...(q('bowl').value==='__auto'?{}:{bowl_dia:q('bowl').value}),bowl_barda:q('barda').checked,bowl_nota:q('bnota').value.trim(),turnos:tur,cierre:q('cierre').value||'10:00'}});
         mRows[f]=r;card.className='md '+(r.habilitado?'on':'off');q('hab').parentNode.lastChild.textContent=r.habilitado?'Abierto':'Cerrado';q('msg').textContent='Guardado ✓'}
       catch(e){q('msg').textContent='No se pudo guardar.'}finally{q('save').disabled=false}};
     q('save').onclick=guardar;q('hab').onchange=()=>{card.className='md '+(q('hab').checked?'on':'off');guardar()};
@@ -1378,7 +1380,7 @@ function itRow(i={prod:'Plato de fondo',op:'',cant:1}){
   d.innerHTML=`<select aria-label="Producto">${PROD.map(([p])=>`<option ${p===i.prod?'selected':''}>${esc(p)}</option>`).join('')}</select><input aria-label="Opción" list="ops" placeholder="Opción (ej.: milanesa de pollo)" value="${esc(i.op)}"><input aria-label="Cantidad" type="number" min="1" inputmode="numeric" value="${esc(i.cant)}"><button type="button" aria-label="Quitar">×</button>`;
   d.querySelector('button').onclick=()=>{d.remove();fsum()};d.oninput=fsum;$('#its').append(d);
 }
-function readItems(){return [...document.querySelectorAll('#its .it')].map(d=>{const[s,o,c]=d.querySelectorAll('select,input');return{prod:s.value,op:o.value.trim(),cant:Math.max(1,parseInt(c.value)||1),precio:PRICE[s.value]||0}})}
+function readItems(){return [...document.querySelectorAll('#its .it')].map(d=>{const[s,o,c]=d.querySelectorAll('select,input');return{prod:s.value,op:o.value.trim(),cant:Math.max(1,parseInt(c.value)||1),precio:PR(s.value,fecha)}})}
 function fsum(){const t=readItems().reduce((a,i)=>a+i.cant*i.precio,0);$('#fsum').textContent='Total: '+money(t)}
 function openForm(o){
   editId=o?o.id:null;$('#ftit').textContent=o?'EDITAR COMANDA '+o.num:'NUEVO PEDIDO · '+turno.toUpperCase();

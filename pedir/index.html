@@ -143,7 +143,7 @@ main{padding-bottom:30px}
 <div class="bar" id="bar"><div><div class="tt" id="tot">$0<small>Elegí tus platos</small></div><button id="enviar" disabled>Pedir</button></div></div>
 <script>
 const SB='https://wyumpaadaahgvdoltqfi.supabase.co/rest/v1/rpc/',KEY='sb_publishable_USxHAWAFogmp83T2mFQR5A_1CeY_Yum',WA='5492994198528';
-const BOWL_P=11500;
+const BOWL_P=11500,bowlP=f=>String(f||'')>='2027-01-01'?15500:BOWL_P;
 const SALSA={'Pehuén':'semillas de girasol tostadas, limón, miel y mostaza','Maitén':'yogur, perejil, albahaca y limón','Ñire':'morrón asado, tomate y pimentón ahumado'};
 const BOWLS={
  'Bowl Barda':{img:'barda',tag:'Todos los días',kcal:'1.020',veg:false,salsa:'Pehuén',ings:['Arroz','Batata asada','Pollo al horno','Huevo duro','Rúcula','Zanahoria rallada','Remolacha','Palta','Semillas de girasol']},
@@ -202,7 +202,7 @@ function renderMenu(){
       ${nP?sinChips('P',ings,sinP):''}</article>`;
   }
   bowlsDelDia().forEach(prod=>{const b=BOWLS[prod],c=cart[prod];
-    h+=`<article class="card ${c?.cant?'on':''}"><div class="ch"><img src="img/${b.img}.svg" alt="" loading="lazy"><div class="info"><span class="tag">${prod==='Bowl Barda'?esc(b.tag):'Bowl del día'}</span><h3>${esc(prod)}${b.veg?' '+LEAF:''}</h3><p>${esc(b.ings.join(', '))}. <b>Salsa ${esc(b.salsa)}:</b> ${esc(SALSA[b.salsa])}.</p>${dia.bowl_nota&&prod!=='Bowl Barda'?`<p style="color:var(--n);font-weight:700;margin-top:4px">${esc(dia.bowl_nota)}</p>`:''}<div class="price">${money(BOWL_P)} <small>750 g · ${kc(b.kcal)}</small></div></div>${stepper(prod,c?.cant||0,prod)}</div>
+    h+=`<article class="card ${c?.cant?'on':''}"><div class="ch"><img src="img/${b.img}.svg" alt="" loading="lazy"><div class="info"><span class="tag">${prod==='Bowl Barda'?esc(b.tag):'Bowl del día'}</span><h3>${esc(prod)}${b.veg?' '+LEAF:''}</h3><p>${esc(b.ings.join(', '))}. <b>Salsa ${esc(b.salsa)}:</b> ${esc(SALSA[b.salsa])}.</p>${dia.bowl_nota&&prod!=='Bowl Barda'?`<p style="color:var(--n);font-weight:700;margin-top:4px">${esc(dia.bowl_nota)}</p>`:''}<div class="price">${money(bowlP(dia.fecha))} <small>750 g · ${kc(b.kcal)}</small></div></div>${stepper(prod,c?.cant||0,prod)}</div>
     ${c?.cant?sinChips(prod,[...b.ings,'Salsa '+b.salsa],c.sin):''}</article>`});
   $('#menu').innerHTML=h;
   document.querySelectorAll('.step').forEach(st=>{const k=st.dataset.key;st.querySelectorAll('button').forEach(b=>b.onclick=()=>{
@@ -250,7 +250,7 @@ function renderFiesta(){
 function fstep(k,kg,label){const n=fcart[k]||0;return `<div class="step fst" data-key="${esc(k)}">${n?`<button type="button" data-a="-" aria-label="Menos">−</button><output style="min-width:${kg?56:22}px">${kg?kgTxt(n):n}</output>`:''}<button type="button" data-a="+" class="${n?'':'add'}" aria-label="Agregar ${esc(label)}">+</button></div>`}
 function fTotal(){const E=espAct();if(!E)return 0;return Object.entries(fcart).reduce((s,[k,n])=>{const p=E.productos[+k.split('|')[0]];return s+(p.unidad==='kg'?p.precio/2:p.precio)*n},0)}
 
-function total(){if(modo!=='dia')return fTotal();return Object.entries(cart).reduce((s,[k,c])=>s+(k.startsWith('P|')?+dia.plato_precio:BOWL_P)*c.cant,0)}
+function total(){if(modo!=='dia')return fTotal();return Object.entries(cart).reduce((s,[k,c])=>s+(k.startsWith('P|')?+dia.plato_precio:bowlP(dia.fecha))*c.cant,0)}
 function renderBar(){const n=modo==='dia'?Object.values(cart).reduce((s,c)=>s+c.cant,0):Object.keys(fcart).length;$('#tot').innerHTML=`${money(total())}<small>${n?n+(modo==='dia'?(n>1?' platos':' plato'):(n>1?' productos':' producto')):'Elegí tus platos'}</small>`;$('#enviar').disabled=!n}
 function render(){renderModos();renderAviso();const fi=modo!=='dia';$('#secDia').hidden=fi;
   $('#h2menu').innerHTML=fi?'1 · <span>¿Qué vas a llevar?</span>':'2 · <span>¿Qué vas a comer?</span>';
