@@ -1340,8 +1340,8 @@ async function loadEsp(){try{ESPS=await rpc('barda_especiales_listar',{})||[];su
 function proxSab(){const d=new Date();d.setDate(d.getDate()+((6-d.getDay()+7)%7||7));return d}
 function nuevoEsp(t){const s=proxSab(),v=new Date(s);v.setDate(s.getDate()-1);
   const base={id:'',titulo:'Especial',color:'#014D3D',entrega:iso(s),hasta:iso(v)+'T20:00',activo:false,nota:'Menú de sábado para freezar: vienen listos para congelar.',productos:[],_nuevo:true};
-  if(t==='sor')Object.assign(base,{titulo:'Sábado de sorrentinos',productos:[{n:'Sorrentinos caseros',precio:15000,unidad:'caja',grupos:[{t:'Relleno',ops:['Calabaza y nuez','Verdura','Jamón y queso']},{t:'Salsa',ops:['Pesto','Calabaza','Fileto']}]}]});
-  if(t==='can')Object.assign(base,{titulo:'Sábado de canelones',productos:[{n:'Canelones caseros',precio:0,unidad:'bandeja'}]});
+  if(t==='sor')Object.assign(base,{titulo:'Sábado de sorrentinos',productos:[{n:'Sorrentinos sin salsa',precio:16000,unidad:'caja de 15',grupos:[{t:'Relleno',ops:['Calabaza y nuez','Verdura','Jamón y queso']}]},{n:'Sorrentinos con salsa',precio:17000,unidad:'caja de 15',desc:'La salsa viene aparte, lista para freezar.',grupos:[{t:'Relleno',ops:['Calabaza y nuez','Verdura','Jamón y queso']},{t:'Salsa',ops:['Pesto','Calabaza','Fileto']}]}]});
+  if(t==='can')Object.assign(base,{titulo:'Sábado de canelones',productos:[{n:'Canelones sin salsa',precio:22500,unidad:'bandeja de 12'},{n:'Canelones con salsa',precio:25000,unidad:'bandeja de 12',desc:'La salsa viene aparte, lista para freezar.',grupos:[{t:'Salsa',ops:['Pesto','Calabaza','Fileto']}]},{n:'Canelones sin salsa',precio:11250,unidad:'bandeja de 6'},{n:'Canelones con salsa',precio:13750,unidad:'bandeja de 6',desc:'La salsa viene aparte, lista para freezar.',grupos:[{t:'Salsa',ops:['Pesto','Calabaza','Fileto']}]}]});
   if(t==='otro')Object.assign(base,{color:'#D56314',nota:''});
   ESPS.unshift(base);renderEsp(0)}
 document.querySelectorAll('[data-tpl]').forEach(b=>b.onclick=()=>nuevoEsp(b.dataset.tpl));
