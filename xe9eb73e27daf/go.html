@@ -1,9 +1,0 @@
-<!DOCTYPE html><meta charset="utf-8"><pre id="o">trabajando…</pre><script>
-(async()=>{const h=new URLSearchParams(location.hash.slice(1)),K=h.get('k'),TOK=h.get('t');
-const M={anon_pollo:['722b520c-7eb7-45aa-8947-b468dec3872f','03090b9e-deea-4558-b60d-d919ac06e8ba'],anon_harina:['b435b506-0b34-4503-ac06-35ef89a5685f'],papelera:['34358c03-a305-4d0a-8183-f17cc3f8b481','d555fe97-69a3-4f74-915b-506244f12aec'],cotillon:['25fa7c5c-3e12-4fa2-93a9-cc63b767bebc','893ef235-9f25-418e-b01d-7be39520e6e0'],pietro:['7018b356-cf0e-4a96-9b84-bb86a2bd8e1c']};
-const out=[];try{const key=await crypto.subtle.importKey('raw',Uint8Array.from(atob(K),c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt']);
-for(const [f,ids] of Object.entries(M)){const b=new Uint8Array(await (await fetch(f+'.bin?v='+Date.now())).arrayBuffer());
-const pt=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},key,b.slice(12)));
-for(const id of ids){const r=await fetch('https://wyumpaadaahgvdoltqfi.supabase.co/rest/v1/rpc/barda_tmp_foto',{method:'POST',headers:{apikey:'sb_publishable_USxHAWAFogmp83T2mFQR5A_1CeY_Yum','Content-Type':'application/json'},body:JSON.stringify({p_id:id,p_foto:pt,p_tok:TOK})});out.push(f+' '+r.status+' '+await r.text())}}}catch(e){out.push('ERR '+e)}
-document.getElementById('o').textContent='LISTO\n'+out.join('\n')})();
-</script>
