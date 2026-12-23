@@ -18,7 +18,7 @@ if(location.hostname==='barda.neuzeker.com'){
 <meta property="og:image" content="https://barda.neuzeker.com/img/compartir.jpg">
 <meta property="og:url" content="https://barda.neuzeker.com/">
 <meta property="og:type" content="website">
-<link rel="icon" type="image/svg+xml" href="pedir/img/barda.svg">
+<link rel="icon" type="image/webp" href="pedir/img/logo-chico.webp">
 <meta name="theme-color" content="#014D3D">
 <style>
 @font-face{font-family:Barlow;src:url(pedir/fonts/Barlow-Regular.ttf);font-weight:400;font-display:swap}
@@ -26,6 +26,7 @@ if(location.hostname==='barda.neuzeker.com'){
 @font-face{font-family:Barlow;src:url(pedir/fonts/Barlow-Bold.ttf);font-weight:700;font-display:swap}
 @font-face{font-family:"Barlow Condensed";src:url(pedir/fonts/BarlowCondensed-ExtraBold.ttf);font-weight:800;font-display:swap}
 @font-face{font-family:"Barlow Condensed";src:url(pedir/fonts/BarlowCondensed-Black.ttf);font-weight:900;font-display:swap}
+#equipo:not([hidden]){display:block}
 :root{color-scheme:light;--v:#014D3D;--n:#D56314;--c:#FBF2DC;--ce:#7CC4EE;--t:#101412}
 *{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth;scroll-padding-top:76px}
 body{margin:0;background:var(--c);color:var(--t);font:17px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
@@ -44,12 +45,12 @@ header{position:sticky;top:0;z-index:5;background:var(--c);display:flex;align-it
 header>a:first-child img{height:52px;width:auto}nav{margin-left:auto;display:flex;gap:26px;font-weight:700}nav a{text-decoration:none;padding:12px 0}nav a:hover{color:#9A4208}
 header .btn{min-height:44px;font-size:21px;padding:8px 20px}
 @media(max-width:760px){nav{display:none}header .btn{margin-left:auto}}
-.hero{position:relative;background:#1d1210 url(img/atardecer.webp) 50% 62%/cover;color:var(--c);min-height:min(660px,calc(100svh - 68px));display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:end;gap:32px;padding:56px max(16px,calc((100vw - 1160px)/2)) 56px}
+.hero{position:relative;background:#1d1210 url(img/atardecer.webp) 50% 62%/cover;color:var(--c);min-height:min(660px,calc(100svh - 68px));display:grid;align-items:end;padding:56px max(16px,calc((100vw - 1160px)/2)) 56px}
 .hero::before{content:"";position:absolute;inset:0;background:linear-gradient(8deg,rgba(1,40,32,.93) 8%,rgba(1,40,32,.55) 46%,rgba(1,40,32,.05) 78%)}
 .hero>*{position:relative}.hero h1{font-size:clamp(54px,8.4vw,108px);line-height:.9}.hero p{font-size:20px;font-weight:600;max-width:34ch;margin:20px 0 26px}
 .hero .a{display:flex;flex-wrap:wrap;gap:12px}.hero .w{background:rgba(1,40,32,.75);color:var(--c);box-shadow:inset 0 0 0 2px var(--c)}
-.hero>img{width:min(100%,430px);justify-self:end;margin-bottom:-120px;filter:drop-shadow(0 18px 18px rgba(0,0,0,.45))}
-@media(max-width:760px){.hero{grid-template-columns:1fr;padding-block:210px 30px;min-height:0;background-position:62% 60%;overflow:clip}.hero>img{position:absolute;width:230px;right:-40px;top:-24px;margin:0}}
+
+@media(max-width:760px){.hero{padding-block:170px 30px;min-height:0;background-position:62% 60%}}
 </style>
 <header><a href="#inicio" aria-label="Barda, inicio"><img src="pedir/img/logo-chico.webp" alt="Barda" width="100" height="52"></a>
 <nav aria-label="Secciones"><a href="#menu">Menú</a><a href="#packs">Packs</a><a href="#nosotros">Quiénes somos</a></nav>
@@ -58,12 +59,10 @@ header .btn{min-height:44px;font-size:21px;padding:8px 20px}
 <main id="inicio">
 <section class="hero"><div><h1>Entrená tranquilo. Nosotros cocinamos.</h1>
 <p>Bowls y platos de fondo hechos en Neuquén, listos para comer cuando volvés.</p>
-<div class="a"><a class="btn" href="https://barda.neuzeker.com/pedir/">Hacer mi pedido</a><a class="btn w" href="https://wa.me/5492994198528"><img src="img/whatsapp.png" alt="">299 419-8528</a></div></div>
-<img src="pedir/img/barda.svg" alt="Bowl Barda: arroz, batata, pollo, huevo, rúcula, zanahoria, remolacha, palta y semillas" width="430" height="430"></section>
+<div class="a"><a class="btn" href="https://barda.neuzeker.com/pedir/">Hacer mi pedido</a><a class="btn w" href="https://wa.me/5492994198528"><img src="img/whatsapp.png" alt="">299 419-8528</a></div></div></section>
 
 <style>
 .pasos{background:var(--n);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 40px;padding-block:30px}.pasos b{display:block;font-size:34px}.pasos p{font-weight:600}
-@media(min-width:761px){.pasos{padding-right:max(480px,calc((100vw - 1160px)/2 + 470px))}.pasos b{font-size:28px}.pasos{gap:24px}}
 @media(max-width:760px){.pasos{grid-template-columns:1fr;gap:14px}.pasos div{display:grid;grid-template-columns:120px 1fr;align-items:center;gap:14px}.pasos b{font-size:30px}}
 </style>
 <section class="b pasos" aria-label="Cómo pedir"><div><b class="k">Hasta las 10</b><p>Pedís por la web o por WhatsApp.</p></div><div><b class="k">De 13 a 15</b><p>Te lo llevamos a tu casa o al trabajo.</p></div><div><b class="k">Envío incluido</b><p>El precio que ves es el que pagás.</p></div></section>
@@ -71,15 +70,15 @@ header .btn{min-height:44px;font-size:21px;padding:8px 20px}
 <style>
 .menu{background:var(--v);color:var(--c)}.menu>p{font-size:19px;margin:12px 0 36px;max-width:56ch}
 .bowls{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:28px 22px}
-.bowls article{display:flex;flex-direction:column}.bowls img{width:100%;margin-bottom:14px}.bowls .d{font-weight:700;color:var(--ce)}.bowls h3{margin:2px 0 8px}.bowls p{font-size:15.5px;line-height:1.4}.bowls small{display:block;margin-top:8px;font-size:14.5px;font-weight:600}
-.bowls .hoy .d{background:var(--ce);color:var(--t);align-self:start;padding:0 8px}
-@media(max-width:960px){.bowls{grid-template-columns:1fr;gap:22px}.bowls article{display:grid;grid-template-columns:112px 1fr;column-gap:16px;align-items:center}.bowls .hoy .d{justify-self:start}.bowls p{font-size:16px}}
-.casa{display:grid;grid-template-columns:260px 1fr auto;gap:36px;align-items:center;background:var(--c);color:var(--t);margin-top:44px;padding:26px 32px}.casa h3{font-size:46px;color:var(--v);margin:2px 0 8px}.casa .d{font-weight:700;color:#9A4208}.casa .p{font-size:62px;color:var(--v)}.casa small{font-size:15px;font-weight:600}
-@media(max-width:860px){.casa{grid-template-columns:110px 1fr;gap:16px;padding:20px 16px}.casa h3{font-size:36px}.casa{align-items:start}.casa>div:last-child{grid-column:1/-1;display:flex;align-items:center;gap:18px}.casa .p{flex:none}.casa .p{font-size:48px}}
+.bowls article{border-top:3px solid var(--c);padding-top:14px}.bowls .d{font-weight:700;color:var(--ce)}.bowls h3{margin:4px 0 10px;font-size:34px}.bowls p{font-size:17px;line-height:1.4}.bowls small{display:block;margin-top:8px;font-size:14.5px;font-weight:600}
+.bowls .hoy .d{background:var(--ce);color:var(--t);padding:0 8px}
+@media(max-width:960px){.bowls{grid-template-columns:1fr;gap:22px}}
+.casa{display:grid;grid-template-columns:1fr auto;gap:36px;align-items:center;background:var(--c);color:var(--t);margin-top:44px;padding:26px 32px}.casa h3{font-size:46px;color:var(--v);margin:2px 0 8px}.casa .d{font-weight:700;color:#9A4208}.casa .p{font-size:62px;color:var(--v)}.casa small{font-size:15px;font-weight:600}
+@media(max-width:860px){.casa{grid-template-columns:1fr;gap:16px;padding:20px 16px}.casa h3{font-size:36px}.casa{align-items:start}.casa>div:last-child{grid-column:1/-1;display:flex;align-items:center;gap:18px}.casa .p{flex:none}.casa .p{font-size:48px}}
 </style>
 <section class="b menu" id="menu"><h2>Un bowl distinto cada día</h2><p>750 gramos, con la salsa aparte. El Bowl Barda, el de la casa, sale todos los días.</p>
 <div class="bowls" id="bowls"></div>
-<div class="casa"><img src="pedir/img/barda.svg" alt="" width="260" height="260"><div><span class="d">Todos los días</span><h3>Bowl Barda</h3><p>Arroz, batata asada, pollo al horno, huevo duro, rúcula, zanahoria rallada, remolacha, palta y semillas de girasol. Salsa Pehuén: semillas de girasol tostadas, limón, miel y mostaza.</p></div><div><div class="k p" id="pb">$11.500</div><small><span class="v27">Desde el 1/1: $15.500<br></span>750 g, ≈ 1.020 kcal<br>Mismo precio en todos los bowls</small></div></div></section>
+<div class="casa"><div><span class="d">Todos los días</span><h3>Bowl Barda</h3><p>Arroz, batata asada, pollo al horno, huevo duro, rúcula, zanahoria rallada, remolacha, palta y semillas de girasol. Salsa Pehuén: semillas de girasol tostadas, limón, miel y mostaza.</p></div><div><div class="k p" id="pb">$11.500</div><small><span class="v27">Desde el 1/1: $15.500<br></span>Mismo precio en todos los bowls</small></div></div></section>
 
 <style>
 .fondo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px 64px;align-items:start}.fondo h2{color:var(--v)}.fondo p{font-size:19px;margin:14px 0 22px}.fondo .p{font-size:54px;color:#9A4208}
@@ -125,7 +124,7 @@ const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>
 try{const x=localStorage.getItem('barda-ses');if(x&&x!=='null')$('#equipo').hidden=false}catch(e){}
 const hoy=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Argentina/Buenos_Aires'}).format(new Date()),dow=new Date(hoy+'T12:00:00').getDay();
 const B=[['Lunes','Neuquén','neuquen','Arroz, lentejas, huevo, remolacha, zanahoria, tomate, rúcula y palta.','Ñire','740',1],['Martes','Limay','limay','Garbanzos, huevo, zanahoria, tomate cherry, pepino, choclo y lechuga.','Maitén','720',1],['Miércoles','Confluencia','confluencia','Arroz, atún, huevo, remolacha, zanahoria, tomate, rúcula y palta.','Maitén','720',0],['Jueves','Aluminé','alumine','Garbanzos, huevo, zanahoria, tomate, lechuga y palta.','Pehuén','850',1],['Viernes','Pulmarí','pulmari','Arroz, lentejas, batata asada, huevo, remolacha, zanahoria, tomate, rúcula y palta.','Ñire','750',1]];
-$('#bowls').innerHTML=B.map((b,i)=>`<article class="${dow===i+1?'hoy':''}"><img src="pedir/img/${b[2]}.svg" alt="" width="220" height="220"><div><span class="d">${b[0]}${dow===i+1?', hoy':''}</span><h3>${b[1]}</h3><p>${b[3]} Salsa ${b[4]}.</p><small>≈ ${b[5]} kcal${b[6]?', vegetariano':''}</small></div></article>`).join('');
+$('#bowls').innerHTML=B.map((b,i)=>`<article class="${dow===i+1?'hoy':''}"><div><span class="d">${b[0]}${dow===i+1?', hoy':''}</span><h3>${b[1]}</h3><p>${b[3]} Salsa ${b[4]}.</p>${b[6]?'<small>Vegetariano</small>':''}</div></article>`).join('');
 if(hoy>='2027-01-01'){$('#pb').textContent='$15.500';$('#pp').textContent='$14.500';document.querySelectorAll('.v27').forEach(e=>e.remove())}
 fetch(SB+'barda_menu_web',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:'{}'}).then(r=>r.ok?r.json():[]).then(d=>{
   d=(Array.isArray(d)?d:[]).filter(x=>x.plato).slice(0,5);if(!d.length)return;
