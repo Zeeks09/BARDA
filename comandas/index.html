@@ -764,6 +764,27 @@ input,select,textarea{width:100%;min-height:44px;border:2px solid var(--line);bo
 #login h1{color:var(--g);font-size:42px}#login h1 span{color:var(--or)}
 #login .lk{background:none;border:0;color:var(--g);font-weight:700;text-decoration:underline;min-height:40px;padding:0;margin-top:6px}
 #lerr{color:#b3261e;font-weight:700;min-height:22px;margin-top:8px}
+#print{display:none}
+@media print{
+ body.imp{background:#fff!important;color:#000;font-size:12pt}
+ body.imp>*:not(#print){display:none!important}
+ body.imp #print{display:block}
+ .tk{color:#000;break-inside:avoid;font-family:Barlow,sans-serif}
+ .tk .a{display:flex;justify-content:space-between;align-items:center;gap:3mm;border-bottom:.6mm solid #000;padding-bottom:1.5mm}
+ .tk .a b{font:900 30pt/1 'Barlow Condensed',sans-serif}.tk .a span{text-align:right;font-weight:700;line-height:1.2}
+ .tk h3{font:900 18pt/1.05 'Barlow Condensed',sans-serif;margin:2.5mm 0 .5mm}.tk p{margin:0;line-height:1.25;font-weight:600}
+ .tk ul{list-style:none;margin:2.5mm 0;padding:0;border-top:.3mm dashed #000}
+ .tk li{display:flex;gap:2.5mm;padding:1.3mm 0;border-bottom:.3mm dashed #000;font-weight:700;line-height:1.2}
+ .tk li b{font:900 17pt/1 'Barlow Condensed',sans-serif;flex:none;min-width:9mm}.tk li small{display:block;font-size:.95em;font-weight:600}
+ .tk .n{border:.5mm solid #000;padding:1.2mm 2mm;margin-bottom:2.5mm;font-weight:700}
+ .tk .t{display:flex;justify-content:space-between;align-items:baseline;gap:2mm;font:900 18pt/1.1 'Barlow Condensed',sans-serif}
+ .tk .c{font-weight:800;margin-top:1mm}
+ .a4{display:grid!important;grid-template-columns:1fr 1fr;gap:0}
+ .a4 .tk{border:.3mm dashed #888;padding:5mm;min-height:134mm;font-size:11.5pt}
+ .t80 .tk{width:72mm;font-size:11pt;break-after:page;padding-bottom:4mm}
+ .t58 .tk{width:48mm;font-size:9.5pt;break-after:page;padding-bottom:4mm}.t58 .tk .a b{font-size:24pt}.t58 .tk h3,.t58 .tk .t{font-size:15pt}
+ .tk:last-child{break-after:auto!important}
+}
 </style>
 </head>
 <body>
@@ -796,7 +817,7 @@ input,select,textarea{width:100%;min-height:44px;border:2px solid var(--line);bo
 <nav><button data-v="pedidos" aria-current="page">Pedidos</button><button data-v="menu">Menú</button><button data-v="prod">Producción</button><button data-v="rep">Reparto</button><button data-v="cli">Clientes</button><button data-v="num">Números</button><button data-v="stk">Stock</button><button data-v="gas">Gastos</button><button data-v="caja">Caja</button></nav>
 <section id="v-pedidos" class="view on">
 <div class="big"><button class="add" id="nuevo">+ NUEVO PEDIDO</button></div>
-<div class="big" style="justify-content:flex-end;margin-top:-6px"><button class="ghost" id="mover" style="min-height:40px;font-size:14px">Pasar este turno a otro día</button></div>
+<div class="big" style="justify-content:flex-end;margin-top:-6px"><button class="ghost" id="imprimir" style="min-height:40px;font-size:14px">Imprimir comandas</button><button class="ghost" id="mover" style="min-height:40px;font-size:14px">Pasar este turno a otro día</button></div>
 <div id="lista"></div>
 </section>
 <section id="v-menu" class="view">
@@ -910,6 +931,12 @@ input,select,textarea{width:100%;min-height:44px;border:2px solid var(--line);bo
 </form>
 </dialog>
 <dialog id="confirm"><p id="cmsg"></p><div class="acts"><button class="out" id="cno">No</button><button class="danger" id="cyes">Borrar</button></div></dialog>
+<dialog id="dimp"><form id="fimp">
+<h2 id="ptit">IMPRIMIR</h2>
+<label for="ppap">Papel</label>
+<select id="ppap"><option value="a4">Hoja A4 (4 comandas por hoja, para cortar)</option><option value="t80">Ticketera de 80 mm</option><option value="t58">Ticketera de 58 mm</option></select>
+<div class="acts"><button type="button" class="out" id="pno">CANCELAR</button><button class="add" type="submit">IMPRIMIR</button></div>
+</form></dialog>
 <dialog id="dmv"><form id="fmv">
 <h2>PASAR COMANDAS</h2>
 <p id="mvtxt" style="margin:0 0 6px;font-weight:600"></p>
@@ -966,7 +993,7 @@ function render(){
 <ul class="items">${(o.items||[]).map(i=>`<li><b>${esc(i.cant)}×</b>${esc(i.prod)}${i.op?' · '+esc(i.op):''}</li>`).join('')}</ul>
 ${o.nota?`<div class="note">${esc(o.nota)}</div>`:''}
 <div class="row" style="margin-top:8px">${ESTADOS.map(e=>`<button class="pill ${o.estado===e?'on':''}" data-a="est" data-e="${e}">${e}</button>`).join('')}</div>
-<div class="row" style="justify-content:flex-end"><button class="mini" data-a="edit">Editar</button><button class="mini" data-a="del">Borrar</button></div>
+<div class="row" style="justify-content:flex-end"><button class="mini" data-a="imp">Imprimir</button><button class="mini" data-a="edit">Editar</button><button class="mini" data-a="del">Borrar</button></div>
 </article>`).join(''):`<div class="empty">No hay pedidos para este turno todavía.</div>`;
   const agg={};let pl=0,bw=0,so=0,ven=0,deb=0;
   L.forEach(o=>{ven+=+o.total||0;if(!o.cobrado)deb+=+o.total||0;(o.items||[]).forEach(i=>{const k=i.prod+(i.op?' · '+i.op:'');agg[k]=(agg[k]||0)+(+i.cant||0);if(i.prod==='Plato de fondo')pl+=+i.cant;else if(i.prod.startsWith('Bowl'))bw+=+i.cant;else so+=+i.cant})});
@@ -1411,12 +1438,33 @@ $('#frm').addEventListener('submit',async e=>{
 });
 
 let pendingDel=null;
+// ---------- Imprimir comandas
+let impL=[];
+function abrirImp(L){if(!L.length){setStatus('No hay comandas para imprimir en este turno.');return}
+  impL=L;$('#ptit').textContent=L.length===1?`IMPRIMIR LA COMANDA ${L[0].num}`:`IMPRIMIR ${L.length} COMANDAS`;$('#ppap').value=ls.get('barda-papel')||'a4';$('#dimp').showModal()}
+function ticket(o){
+  const it=(o.items||[]).map(i=>{const kg=/ · ½ kg$/.test(i.prod);const n=kg?(i.cant/2).toLocaleString('es-AR')+' kg':i.cant+'×';return `<li><b>${esc(n)}</b><div>${esc(kg?i.prod.replace(/ · ½ kg$/,''):i.prod)}${i.op?`<small>${esc(i.op)}</small>`:''}</div></li>`}).join('');
+  return `<section class="tk"><div class="a"><b>N° ${esc(o.num)}</b><span>BARDA<br>${dmy(String(o.fecha||fecha).slice(0,10))}<br>${esc(o.turno)}</span></div>
+  <h3>${esc(o.cliente)}</h3><p>${esc(o.dir||'Sin dirección')}</p>${o.tel?`<p>Tel. ${esc(o.tel)}</p>`:''}
+  <ul>${it}</ul>${o.nota?`<div class="n">${esc(o.nota)}</div>`:''}
+  <div class="t"><span>TOTAL</span><span>${money(o.total)}</span></div><p class="c">${o.cobrado?'YA ESTÁ PAGO':'A COBRAR'}${o.pago?' · '+esc(o.pago):''}</p></section>`}
+$('#imprimir').onclick=()=>abrirImp(cur());
+$('#pno').onclick=()=>$('#dimp').close();
+$('#fimp').addEventListener('submit',e=>{e.preventDefault();const k=$('#ppap').value;ls.set('barda-papel',k);$('#dimp').close();
+  let c=document.getElementById('print');if(!c){c=document.createElement('div');c.id='print';document.body.appendChild(c)}
+  c.className=k;c.innerHTML=impL.map(ticket).join('');
+  let st=document.getElementById('pgs');if(!st){st=document.createElement('style');st.id='pgs';document.head.appendChild(st)}
+  st.textContent=k==='a4'?'@page{size:A4;margin:9mm}':'@page{margin:3mm}';
+  document.body.classList.add('imp');
+  setTimeout(()=>window.print(),60)});
+window.addEventListener('afterprint',()=>document.body.classList.remove('imp'));
 $('#lista').addEventListener('click',async e=>{
   const b=e.target.closest('button[data-a]');if(!b)return;const id=b.closest('article').dataset.id;const o=docs.find(d=>d.id===id);if(!o)return;
   try{
     if(b.dataset.a==='est'&&o.estado!==b.dataset.e){o.estado=b.dataset.e;render();await rpc('barda_guardar',{p:{id,estado:b.dataset.e}})}
     if(b.dataset.a==='cob'){o.cobrado=!o.cobrado;render();await rpc('barda_guardar',{p:{id,cobrado:o.cobrado}})}
     if(b.dataset.a==='edit')openForm(o);
+    if(b.dataset.a==='imp')abrirImp([o]);
     if(b.dataset.a==='del'){pendingDel=id;$('#cmsg').textContent=`¿Borrar la comanda ${o.num} de ${o.cliente}?`;$('#confirm').showModal()}
   }catch(err){setStatus('No se pudo guardar el cambio.');load(true)}
 });
