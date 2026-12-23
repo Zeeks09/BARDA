@@ -78,14 +78,14 @@ header .btn{min-height:44px;font-size:21px;padding:8px 20px}
 </style>
 <section class="b menu" id="menu"><h2>Un bowl distinto cada día</h2><p>750 gramos, con la salsa aparte. El Bowl Barda, el de la casa, sale todos los días.</p>
 <div class="bowls" id="bowls"></div>
-<div class="casa"><div><span class="d">Todos los días</span><h3>Bowl Barda</h3><p>Arroz, batata asada, pollo al horno, huevo duro, rúcula, zanahoria rallada, remolacha, palta y semillas de girasol. Salsa Pehuén: semillas de girasol tostadas, limón, miel y mostaza.</p></div><div><div class="k p" id="pb">$11.500</div><small><span class="v27">Desde el 1/1: $15.500<br></span>Mismo precio en todos los bowls</small></div></div></section>
+<div class="casa"><div><span class="d">Todos los días</span><h3>Bowl Barda</h3><p>Arroz, batata asada, pollo al horno, huevo duro, rúcula, zanahoria rallada, remolacha, palta y semillas de girasol. Salsa Pehuén: semillas de girasol tostadas, limón, miel y mostaza.</p></div><div><div class="k p" id="pb">$15.500</div><small>750 g, envío incluido<br>Mismo precio en todos los bowls</small></div></div></section>
 
 <style>
 .fondo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px 64px;align-items:start}.fondo h2{color:var(--v)}.fondo p{font-size:19px;margin:14px 0 22px}.fondo .p{font-size:54px;color:#9A4208}
 .fondo ul{list-style:none;margin:0;padding:0}.fondo li{border-top:3px solid var(--v);padding:14px 0 18px;display:grid;grid-template-columns:110px 1fr;gap:16px;align-items:baseline}.fondo li>span{font-weight:700;color:#9A4208}.fondo li p{font-size:16px;margin:4px 0 0}#nota{font-size:15px;margin:0 0 12px;font-weight:600}
 @media(max-width:860px){.fondo{grid-template-columns:1fr}.fondo li{grid-template-columns:86px 1fr}}
 </style>
-<section class="b fondo"><div><h2>El plato de fondo</h2><p>La comida del día, de lunes a viernes, casi siempre con opción de carne y opción vegetariana. Algunos sábados hay pastas caseras para freezar.</p><div class="k p" id="pp">$12.500</div><p style="margin-top:4px;font-size:16px;font-weight:600"><span class="v27">Desde el 1/1: $14.500. </span>560 g, envío incluido</p><a class="btn o" href="https://barda.neuzeker.com/pedir/">Ver qué hay esta semana</a></div>
+<section class="b fondo"><div><h2>El plato de fondo</h2><p>La comida del día, de lunes a viernes, casi siempre con opción de carne y opción vegetariana. Algunos sábados hay pastas caseras para freezar.</p><div class="k p" id="pp">$14.500</div><p style="margin-top:4px;font-size:16px;font-weight:600">560 g, envío incluido</p><a class="btn o" href="https://barda.neuzeker.com/pedir/">Ver qué hay esta semana</a></div>
 <div><p id="nota">Algunos de los que ya salieron</p><ul id="platos">
 <li><span>Horno</span><div><h3>Pastel de papa o de batata</h3><p>De carne o de lentejas.</p></div></li>
 <li><span>Asado</span><div><h3>Milanesa con vegetales asados</h3><p>De pollo o de berenjena.</p></div></li>
@@ -128,13 +128,12 @@ try{const x=localStorage.getItem('barda-ses');if(x&&x!=='null')$('#equipo').hidd
 const hoy=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Argentina/Buenos_Aires'}).format(new Date()),dow=new Date(hoy+'T12:00:00').getDay();
 const B=[['Lunes','Neuquén','neuquen','Arroz, lentejas, huevo, remolacha, zanahoria, tomate, rúcula y palta.','Ñire','740',1],['Martes','Limay','limay','Garbanzos, huevo, zanahoria, tomate cherry, pepino, choclo y lechuga.','Maitén','720',1],['Miércoles','Confluencia','confluencia','Arroz, atún, huevo, remolacha, zanahoria, tomate, rúcula y palta.','Maitén','720',0],['Jueves','Aluminé','alumine','Garbanzos, huevo, zanahoria, tomate, lechuga y palta.','Pehuén','850',1],['Viernes','Pulmarí','pulmari','Arroz, lentejas, batata asada, huevo, remolacha, zanahoria, tomate, rúcula y palta.','Ñire','750',1]];
 $('#bowls').innerHTML=B.map((b,i)=>`<article class="${dow===i+1?'hoy':''}"><div><span class="d">${b[0]}${dow===i+1?', hoy':''}</span><h3>${b[1]}</h3><p>${b[3]} Salsa ${b[4]}.</p>${b[6]?'<small>Vegetariano</small>':''}</div></article>`).join('');
-if(hoy>='2027-01-01'){$('#pb').textContent='$15.500';$('#pp').textContent='$14.500';document.querySelectorAll('.v27').forEach(e=>e.remove())}
 fetch(SB+'barda_menu_web',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:'{}'}).then(r=>r.ok?r.json():[]).then(d=>{
   d=(Array.isArray(d)?d:[]).filter(x=>x.plato).slice(0,5);if(!d.length)return;
   $('#nota').textContent='Lo que se puede pedir ahora';
   $('#platos').innerHTML=d.map(x=>{const f=new Date(String(x.fecha).slice(0,10)+'T12:00:00'),o=(x.variantes||[]).map(g=>(g.ops||[]).map(v=>v.n).join(' o ')).filter(Boolean).join('. ');
     return `<li><span>${f.toLocaleDateString('es-AR',{weekday:'long'}).replace(/^./,c=>c.toUpperCase())}</span><div><h3>${esc(x.plato)}</h3><p>${esc(o||x.plato_desc)}</p></div></li>`}).join('');
-  if(String(d[0].fecha)<'2027'||hoy>='2027')$('#pp').textContent=plata(d[0].plato_precio)}).catch(()=>{});
+  $('#pp').textContent=plata(d[0].plato_precio)}).catch(()=>{});
 }
 </script>
 </body>

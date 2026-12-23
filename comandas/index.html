@@ -932,7 +932,7 @@ const KEY='sb_publishable_USxHAWAFogmp83T2mFQR5A_1CeY_Yum';
 const PROD=[['Plato de fondo',12500],['Bowl Barda',11500],['Bowl Neuquén',11500],['Bowl Limay',11500],['Bowl Confluencia',11500],['Bowl Aluminé',11500],['Bowl Pulmarí',11500],['Sorrentinos (caja)',15000],['Arrollado de pollo · ½ kg',11500],['Vitel toné · ½ kg',12500],['Ensalada rusa · ½ kg',10000],['Ensalada alemana · ½ kg',10000],['Torre de panqueques · ½ kg',10000],['Falafel con legumbres · 10 u. con hummus y babaganoush',20000]];
 const PRICE=Object.fromEntries(PROD);
 const PRICE27=Object.fromEntries(PROD.filter(([n])=>n==='Plato de fondo'||n.startsWith('Bowl ')).map(([n])=>[n,n==='Plato de fondo'?14500:15500]));
-const PR=(n,f)=>(String(f||'')>='2027-01-01'&&PRICE27[n])||PRICE[n]||0;
+const PR=(n,f)=>(String(f||'')>='2026-12-24'&&PRICE27[n])||PRICE[n]||0;
 const ESTADOS=['Recibido','En armado','Listo','En camino','Entregado'];
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1223,7 +1223,7 @@ async function loadMenu(){loadEsp();
 }
 function renderMenuSem(){
   const hoy=iso(new Date());
-  $('#mdias').innerHTML=semana().map(d=>{const f=iso(d),r=mRows[f]||{fecha:f,habilitado:false,plato:'',plato_ings:'',plato_precio:f>='2027-01-01'?14500:12500,turnos:['Mediodía'],cierre:'10:00:00'};
+  $('#mdias').innerHTML=semana().map(d=>{const f=iso(d),r=mRows[f]||{fecha:f,habilitado:false,plato:'',plato_ings:'',plato_precio:f>='2026-12-24'?14500:12500,turnos:['Mediodía'],cierre:'10:00:00'};
     const on=!!mRows[f]&&r.habilitado,bd=BOWL_DIA[d.getDay()],past=f<hoy;
     return `<div class="md ${on?'on':'off'}" data-f="${f}">
     <div class="mh"><b>${DNOM[d.getDay()]} ${d.getDate()}/${d.getMonth()+1}<small>${bd?'Bowl Barda + '+esc(bd):'Bowl Barda'}${past?' · ya pasó':''}</small></b>
@@ -1251,7 +1251,7 @@ function renderMenuSem(){
       const tur=[q('tm').checked&&'Mediodía',q('tn').checked&&'Noche'].filter(Boolean);
       if(!tur.length){q('msg').textContent='Elegí al menos un turno.';return}
       q('save').disabled=true;q('msg').textContent='Guardando…';
-      try{const r=await rpc('barda_menu_guardar',{p:{fecha:f,habilitado:q('hab').checked,plato:q('plato').value.trim(),plato_ings:q('ings').value.trim(),plato_precio:+q('precio').value||(f>='2027-01-01'?14500:12500),plato_desc:q('desc').value.trim(),plato_gramos:+q('gramos').value||560,variantes:parseVars(q('vars').value),...(q('bowl').value==='__auto'?{}:{bowl_dia:q('bowl').value}),bowl_barda:q('barda').checked,bowl_nota:q('bnota').value.trim(),turnos:tur,cierre:q('cierre').value||'10:00'}});
+      try{const r=await rpc('barda_menu_guardar',{p:{fecha:f,habilitado:q('hab').checked,plato:q('plato').value.trim(),plato_ings:q('ings').value.trim(),plato_precio:+q('precio').value||(f>='2026-12-24'?14500:12500),plato_desc:q('desc').value.trim(),plato_gramos:+q('gramos').value||560,variantes:parseVars(q('vars').value),...(q('bowl').value==='__auto'?{}:{bowl_dia:q('bowl').value}),bowl_barda:q('barda').checked,bowl_nota:q('bnota').value.trim(),turnos:tur,cierre:q('cierre').value||'10:00'}});
         mRows[f]=r;card.className='md '+(r.habilitado?'on':'off');q('hab').parentNode.lastChild.textContent=r.habilitado?'Abierto':'Cerrado';q('msg').textContent='Guardado ✓'}
       catch(e){q('msg').textContent='No se pudo guardar.'}finally{q('save').disabled=false}};
     q('save').onclick=guardar;q('hab').onchange=()=>{card.className='md '+(q('hab').checked?'on':'off');guardar()};
