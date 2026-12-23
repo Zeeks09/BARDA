@@ -1369,7 +1369,7 @@ function parseProd(t){return t.split('\n').map(l=>l.trim()).filter(Boolean).map(
   if(/^veg/i.test(f[3]||''))o.veg=true;const G=(f[4]||'').split(';').map(x=>x.trim()).filter(Boolean).map(g=>{const i=g.indexOf(':');return i<0?{t:'Opción',ops:g.split(',').map(x=>x.trim()).filter(Boolean)}:{t:g.slice(0,i).trim(),ops:g.slice(i+1).split(',').map(x=>x.trim()).filter(Boolean)}}).filter(g=>g.ops.length);
   if(G.length)o.grupos=G;if(f[5])o.desc=f[5];return o})}
 function espItemNames(e){const out=[];(e.productos||[]).forEach(p=>{let C=[[]];(p.grupos||[]).forEach(g=>{const n=[];C.forEach(c=>g.ops.forEach(o=>n.push([...c,o])));C=n});
-  C.forEach(c=>out.push([[p.n,...c].join(' · ')+(p.unidad==='kg'?' · ½ kg':' · '+p.unidad),p.unidad==='kg'?p.precio/2:p.precio]))});return out}
+  C.forEach(c=>out.push([[p.n,...c].join(' · ')+(p.unidad==='kg'?' · 1 kg':' · '+p.unidad),p.precio]))});return out}
 function sumarProdEsp(){ESPS.forEach(e=>espItemNames(e).forEach(([n,pr])=>{if(!PRICE[n]&&pr>0){PROD.push([n,pr]);PRICE[n]=pr}}))}
 async function loadEsp(){try{ESPS=await rpc('barda_especiales_listar',{})||[];sumarProdEsp();renderEsp()}catch(e){$('#espl').innerHTML='<div class="empty">No se pudieron cargar los especiales.</div>'}}
 function proxSab(){const d=new Date();d.setDate(d.getDate()+((6-d.getDay()+7)%7||7));return d}
@@ -1391,7 +1391,7 @@ function renderEsp(abrir){
       <label>Color</label><select data-k="col">${ECOL.map(([c,n])=>`<option value="${c}" ${c===e.color?'selected':''}>${n}</option>`).join('')}</select>
       <label>Texto para los clientes</label><input data-k="not" value="${esc(e.nota||'')}" placeholder="Ej.: vienen listos para congelar">
       <label>Productos (uno por línea)</label><textarea data-k="pro" rows="5">${esc(prodTxt(e.productos))}</textarea>
-      <div class="note">Formato: <b>nombre | precio | unidad | veg | opciones | descripción</b>. Unidad <b>kg</b> = se pide de a medio kilo; otra palabra (caja, bandeja, 10 u.) = por unidad. Opciones: <i>Relleno: Verdura, Calabaza ; Salsa: Pesto, Fileto</i>.</div>
+      <div class="note">Formato: <b>nombre | precio | unidad | veg | opciones | descripción</b>. Unidad <b>kg</b> = se pide por kilo entero, mínimo 1; otra palabra (caja, bandeja, 10 u.) = por unidad. Opciones: <i>Relleno: Verdura, Calabaza ; Salsa: Pesto, Fileto</i>.</div>
       <label class="sw" style="margin-top:10px;color:var(--ink)"><input type="checkbox" data-k="act" ${e.activo?'checked':''}>Abierto a pedidos</label>
       <div class="row" style="justify-content:space-between;margin-top:10px;align-items:center;gap:8px;flex-wrap:wrap"><span class="note" data-k="msg"></span>
         <span style="display:flex;gap:8px">${e.id?`<button type="button" class="ghost" data-k="lnk" style="background:#fff;color:var(--g)">Copiar link</button><button type="button" class="ghost" data-k="del" style="background:#fff;color:#b3261e">Borrar</button>`:''}<button type="button" class="add" data-k="sav" style="min-height:44px;padding:0 18px">GUARDAR</button></span></div>
@@ -1410,7 +1410,7 @@ function renderEsp(abrir){
 function itRow(i={prod:'Plato de fondo',op:'',cant:1}){
   const d=document.createElement('div');d.className='it';
   if(i.prod&&!PRICE[i.prod]){PROD.push([i.prod,+i.precio||0]);PRICE[i.prod]=+i.precio||0}
-  d.innerHTML=`<select aria-label="Producto">${PROD.map(([p])=>`<option ${p===i.prod?'selected':''}>${esc(p)}</option>`).join('')}</select><input aria-label="Opción" list="ops" placeholder="Opción (ej.: milanesa de pollo)" value="${esc(i.op)}"><input aria-label="Cantidad" type="number" min="1" inputmode="numeric" value="${esc(i.cant)}"><button type="button" aria-label="Quitar">×</button>`;
+  d.innerHTML=`<select aria-label="Producto">${PROD.filter(([p])=>!/ · ½ kg$/.test(p)||p===i.prod).map(([p])=>`<option ${p===i.prod?'selected':''}>${esc(p)}</option>`).join('')}</select><input aria-label="Opción" list="ops" placeholder="Opción (ej.: milanesa de pollo)" value="${esc(i.op)}"><input aria-label="Cantidad" type="number" min="1" inputmode="numeric" value="${esc(i.cant)}"><button type="button" aria-label="Quitar">×</button>`;
   d.querySelector('button').onclick=()=>{d.remove();fsum()};d.oninput=fsum;$('#its').append(d);
 }
 function readItems(){return [...document.querySelectorAll('#its .it')].map(d=>{const[s,o,c]=d.querySelectorAll('select,input');return{prod:s.value,op:o.value.trim(),cant:Math.max(1,parseInt(c.value)||1),precio:PR(s.value,fecha)}})}
@@ -1443,7 +1443,7 @@ let impL=[];
 function abrirImp(L){if(!L.length){setStatus('No hay comandas para imprimir en este turno.');return}
   impL=L;$('#ptit').textContent=L.length===1?`IMPRIMIR LA COMANDA ${L[0].num}`:`IMPRIMIR ${L.length} COMANDAS`;$('#ppap').value=ls.get('barda-papel')||'a4';$('#dimp').showModal()}
 function ticket(o){
-  const it=(o.items||[]).map(i=>{const kg=/ · ½ kg$/.test(i.prod);const n=kg?(i.cant/2).toLocaleString('es-AR')+' kg':i.cant+'×';return `<li><b>${esc(n)}</b><div>${esc(kg?i.prod.replace(/ · ½ kg$/,''):i.prod)}${i.op?`<small>${esc(i.op)}</small>`:''}</div></li>`}).join('');
+  const it=(o.items||[]).map(i=>{const kg=/ · (½|1) kg$/.test(i.prod);const n=kg?(/ · ½ kg$/.test(i.prod)?i.cant/2:+i.cant).toLocaleString('es-AR')+' kg':i.cant+'×';return `<li><b>${esc(n)}</b><div>${esc(kg?i.prod.replace(/ · (½|1) kg$/,''):i.prod)}${i.op?`<small>${esc(i.op)}</small>`:''}</div></li>`}).join('');
   return `<section class="tk"><div class="a"><b>N° ${esc(o.num)}</b><span>BARDA<br>${dmy(String(o.fecha||fecha).slice(0,10))}<br>${esc(o.turno)}</span></div>
   <h3>${esc(o.cliente)}</h3><p>${esc(o.dir||'Sin dirección')}</p>${o.tel?`<p>Tel. ${esc(o.tel)}</p>`:''}
   <ul>${it}</ul>${o.nota?`<div class="n">${esc(o.nota)}</div>`:''}

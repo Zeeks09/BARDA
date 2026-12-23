@@ -249,7 +249,7 @@ const fkey=(i,v)=>i+'|'+v.join('|');
 function renderFiesta(){
   const E=espAct();if(!E){modo='dia';render();return}
   let h=`<div class="fhead" style="background:${esc(E.color)};color:${txtCol(E.color)}"><b>${esc(E.titulo)}</b><span>Pedidos hasta el ${hastaTxt(E.hasta)} · entrega el ${fechaLarga(E.entrega)}</span></div>
-  ${E.nota?`<p style="color:var(--mut);margin:10px 0">${esc(E.nota)}</p>`:''}${E.productos.some(p=>p.unidad==='kg')?'<p style="color:var(--mut);margin:0 0 10px">Lo que se vende por kilo se pide de a medio kilo.</p>':''}`;
+  ${E.nota?`<p style="color:var(--mut);margin:10px 0">${esc(E.nota)}</p>`:''}${E.productos.some(p=>p.unidad==='kg')?'<p style="color:var(--mut);margin:0 0 10px">Lo que se vende por kilo se pide por kilo entero: mínimo 1 kg.</p>':''}`;
   E.productos.forEach((p,i)=>{const C=combosDe(p),kg=p.unidad==='kg';const n=C.reduce((s,c)=>s+(fcart[fkey(i,c)]||0),0);
     h+=`<article class="card ${n?'on':''}"><div class="ch"><div class="info"><span class="tag">${kg?'Por kilo':esc(p.unidad)}</span><h3>${esc(p.n)}${p.veg?' '+LEAF:''}</h3>${p.desc?`<p>${esc(p.desc)}</p>`:''}<div class="price">${money(p.precio)} <small>${kg?'el kilo':'la '+esc(p.unidad)}</small></div></div>
     ${C.length===1&&!C[0].length?fstep(fkey(i,[]),kg,p.n):''}</div>
@@ -257,8 +257,8 @@ function renderFiesta(){
   $('#menu').innerHTML=h;
   document.querySelectorAll('.fst').forEach(st=>st.querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=st.dataset.key;fcart[k]=Math.max(0,Math.min(40,(fcart[k]||0)+(b.dataset.a==='+'?1:-1)));if(!fcart[k])delete fcart[k];renderFiesta();renderBar()}));
 }
-function fstep(k,kg,label){const n=fcart[k]||0;return `<div class="step fst" data-key="${esc(k)}">${n?`<button type="button" data-a="-" aria-label="Menos">−</button><output style="min-width:${kg?56:22}px">${kg?kgTxt(n):n}</output>`:''}<button type="button" data-a="+" class="${n?'':'add'}" aria-label="Agregar ${esc(label)}">+</button></div>`}
-function fTotal(){const E=espAct();if(!E)return 0;return Object.entries(fcart).reduce((s,[k,n])=>{const p=E.productos[+k.split('|')[0]];return s+(p.unidad==='kg'?p.precio/2:p.precio)*n},0)}
+function fstep(k,kg,label){const n=fcart[k]||0;return `<div class="step fst" data-key="${esc(k)}">${n?`<button type="button" data-a="-" aria-label="Menos">−</button><output style="min-width:${kg?56:22}px">${kg?n+' kg':n}</output>`:''}<button type="button" data-a="+" class="${n?'':'add'}" aria-label="Agregar ${esc(label)}">+</button></div>`}
+function fTotal(){const E=espAct();if(!E)return 0;return Object.entries(fcart).reduce((s,[k,n])=>{const p=E.productos[+k.split('|')[0]];return s+p.precio*n},0)}
 
 function total(){if(modo!=='dia')return fTotal();return Object.entries(cart).reduce((s,[k,c])=>s+(k.startsWith('P|')?+dia.plato_precio:bowlP(dia.fecha))*c.cant,0)}
 function renderBar(){const n=modo==='dia'?Object.values(cart).reduce((s,c)=>s+c.cant,0):Object.keys(fcart).length;$('#tot').innerHTML=`${money(total())}<small>${n?n+(modo==='dia'?(n>1?' platos':' plato'):(n>1?' productos':' producto')):'Elegí tus platos'}</small>`;$('#enviar').disabled=!n}
@@ -279,7 +279,7 @@ $('#enviar').onclick=async()=>{
   const dg=tel.replace(/\D/g,'');if(dg.length<7)return fail('Revisá el teléfono.',$('#tel'));
   if(dir.length<5)return fail('Poné la dirección de entrega.',$('#dir'));
   if(modo!=='dia'){const E=espAct();const items=Object.entries(fcart).map(([k,cant])=>{const [i,...v]=k.split('|');return{i:+i,vars:v.filter(x=>x!==''),cant}});const b=$('#enviar');b.disabled=true;b.textContent='Enviando…';
-    try{const r=await call('barda_pedido_especial',{p:{especial:E.id,cliente:nom,tel,dir,pago,nota:$('#nota').value.trim(),items,web:$('#web').value}});
+    try{const r=await call('barda_pedido_especial',{p:{especial:E.id,medida:'kilo',cliente:nom,tel,dir,pago,nota:$('#nota').value.trim(),items,web:$('#web').value}});
       ['nom','tel','dir'].forEach(id=>ls.set('barda-'+id,$('#'+id).value.trim()));listo(r,nom)}catch(e){fail(e.message)}finally{b.textContent='Pedir';renderBar()}return}
   const items=Object.entries(cart).map(([k,c])=>k.startsWith('P|')?{prod:'Plato de fondo',vars:k.slice(2)?k.slice(2).split('|'):[],cant:c.cant,op:sinTxt(sinP)}:{prod:k,cant:c.cant,op:sinTxt(c.sin)});
   const b=$('#enviar');b.disabled=true;b.textContent='Enviando…';
@@ -291,7 +291,7 @@ $('#enviar').onclick=async()=>{
 };
 function listo(r,nom){
   const x=dOf(r.fecha);const fe=`${DL[x.getDay()]} ${x.getDate()}/${x.getMonth()+1}`;
-  const lines=r.items.map(i=>/ · ½ kg$/.test(i.prod)?`${kgTxt(i.cant)} de ${i.prod.replace(' · ½ kg','')}`:r.evento?`${i.cant} × ${i.prod}`:`${i.cant} × ${i.prod==='Plato de fondo'?i.op:i.prod+(i.op?' ('+i.op+')':'')}`);
+  const lines=r.items.map(i=>/ · 1 kg$/.test(i.prod)?`${i.cant} kg de ${i.prod.replace(' · 1 kg','')}`:/ · ½ kg$/.test(i.prod)?`${kgTxt(i.cant)} de ${i.prod.replace(' · ½ kg','')}`:r.evento?`${i.cant} × ${i.prod}`:`${i.cant} × ${i.prod==='Plato de fondo'?i.op:i.prod+(i.op?' ('+i.op+')':'')}`);
   const msg=`¡Hola Barda! Hice el pedido N° ${r.num}${r.evento?' de '+r.evento:''} para el ${fe}${r.evento?'':' ('+r.turno+')'}.\n${lines.join('\n')}\nTotal: ${money(r.total)} · ${pago==='Transferencia'?'Transferí al alias barda.26, te mando el comprobante':'Pago al recibir'}\nA nombre de ${nom}.`;
   $('#paso1').hidden=true;$('#bar').hidden=true;
   const s=$('#paso2');s.hidden=false;
