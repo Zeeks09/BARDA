@@ -931,6 +931,11 @@ input,select,textarea{width:100%;min-height:44px;border:2px solid var(--line);bo
 </form>
 </dialog>
 <dialog id="confirm"><p id="cmsg"></p><div class="acts"><button class="out" id="cno">No</button><button class="danger" id="cyes">Borrar</button></div></dialog>
+<dialog id="dpes"><form id="fpes">
+<h2 id="petit">PESAR</h2><p class="note" style="margin:0 0 4px">Poné lo que marca la balanza. Si lleva 2 piezas iguales, sumá las dos.</p>
+<div id="pesl"></div><div class="sum" id="pesum"></div>
+<div class="acts"><button type="button" class="out" id="peno">CANCELAR</button><button class="add" type="submit" id="peok">GUARDAR PESO</button></div>
+</form></dialog>
 <dialog id="dimp"><form id="fimp">
 <h2 id="ptit">IMPRIMIR</h2>
 <label for="ppap">Papel</label>
@@ -983,16 +988,25 @@ async function rpc(fn,args){
 }
 
 function cur(){return docs.filter(d=>d.turno===turno).sort((a,b)=>a.num-b.num)}
-function itemsTxt(o){return (o.items||[]).map(i=>`${i.cant} × ${i.prod}${i.op?' · '+i.op:''}`)}
+// Especiales por kilo (desde Año Nuevo): se pide por unidad de 1 kg o más y el precio sale de la balanza
+const esKg=(i,f)=>/ · 1 kg$/.test(i.prod)&&String(f||'').slice(0,10)>'2026-12-24';
+const kgs=n=>(+n).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:3})+' kg';
+const val=i=>(+i.peso||+i.cant||0)*(+i.precio||0);
+const corto=p=>String(p).replace(/ · 1 kg$/,'');
+const porPesar=o=>(o.items||[]).some(i=>esKg(i,o.fecha)&&!(+i.peso));
+const conPeso=o=>(o.items||[]).some(i=>esKg(i,o.fecha));
+const horarioDe=o=>(ESPS.find(e=>e.horario&&String(e.entrega).slice(0,10)===String(o.fecha).slice(0,10))||{}).horario||'';
+function itemsTxt(o){return (o.items||[]).map(i=>`${i.cant} × ${esKg(i,o.fecha)?corto(i.prod)+(+i.peso?' ('+kgs(i.peso)+')':''):i.prod}${i.op?' · '+i.op:''}`)}
 
 function render(){
   document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===turno));
   const L=cur();
   $('#lista').innerHTML=L.length?L.map(o=>`<article class="card" data-id="${esc(o.id)}">
-<div class="ch"><div class="num">${esc(o.num)}</div><div class="who"><b>${esc(o.cliente)}</b>${o.origen==='web'?'<span class="web">WEB</span>':''}<small>${esc(o.dir||'Sin dirección')}${o.tel?' · '+esc(o.tel):''}</small></div><div class="tot">${money(o.total)}<br><button class="pill ${o.cobrado?'paid':'unpaid'}" data-a="cob">${o.cobrado?'Cobrado':'A cobrar'} · ${esc(o.pago)}</button></div></div>
-<ul class="items">${(o.items||[]).map(i=>`<li><b>${esc(i.cant)}×</b>${esc(i.prod)}${i.op?' · '+esc(i.op):''}</li>`).join('')}</ul>
+<div class="ch"><div class="num">${esc(o.num)}</div><div class="who"><b>${esc(o.cliente)}</b>${o.origen==='web'?'<span class="web">WEB</span>':''}<small>${esc(o.dir||'Sin dirección')}${o.tel?' · '+esc(o.tel):''}</small></div><div class="tot">${porPesar(o)?'<small style="display:block;font:700 13px Barlow,sans-serif;color:#b3261e">A pesar · estimado</small>':''}${money(o.total)}<br><button class="pill ${o.cobrado?'paid':'unpaid'}" data-a="cob">${o.cobrado?'Cobrado':'A cobrar'} · ${esc(o.pago)}</button></div></div>
+<ul class="items">${(o.items||[]).map(i=>`<li><b>${esc(i.cant)}×</b>${esc(esKg(i,o.fecha)?corto(i.prod):i.prod)}${i.op?' · '+esc(i.op):''}${esKg(i,o.fecha)?(+i.peso?` · <span>${kgs(i.peso)} = ${money(val(i))}</span>`:' · <span style="color:#b3261e">falta pesar</span>'):''}</li>`).join('')}</ul>
 ${o.nota?`<div class="note">${esc(o.nota)}</div>`:''}
 <div class="row" style="margin-top:8px">${ESTADOS.map(e=>`<button class="pill ${o.estado===e?'on':''}" data-a="est" data-e="${e}">${e}</button>`).join('')}</div>
+${conPeso(o)?`<div class="row" style="margin-top:8px"><button class="pill" data-a="pesar" style="background:var(--or);color:var(--dk);border-color:var(--or);font-weight:800">${porPesar(o)?'Pesar':'Corregir peso'}</button>${!porPesar(o)&&o.tel?'<button class="pill wa" data-a="avisar">Enviar precio por WhatsApp</button>':''}</div>`:''}
 <div class="row" style="justify-content:flex-end"><button class="mini" data-a="imp">Imprimir</button><button class="mini" data-a="edit">Editar</button><button class="mini" data-a="del">Borrar</button></div>
 </article>`).join(''):`<div class="empty">No hay pedidos para este turno todavía.</div>`;
   const agg={};let pl=0,bw=0,so=0,ven=0,deb=0;
@@ -1050,7 +1064,7 @@ async function loadNum(){
   let pl=0,bw=0,so=0,un=0,ven=0,deb=0;const prod={},op={},dia={},tur={},pag={};
   R.forEach(o=>{const t=+o.total||0;ven+=t;if(!o.cobrado)deb+=t;tur[o.turno]=(tur[o.turno]||0)+1;pag[o.pago]=(pag[o.pago]||0)+t;
     const D=dia[o.fecha]||(dia[o.fecha]={u:0,v:0,p:0});D.v+=t;D.p++;
-    (o.items||[]).forEach(i=>{const c=+i.cant||0;un+=c;D.u+=c;prod[i.prod]=prod[i.prod]||{c:0,v:0};prod[i.prod].c+=c;prod[i.prod].v+=c*(+i.precio||PR(i.prod,o.fecha));
+    (o.items||[]).forEach(i=>{const c=+i.cant||0;un+=c;D.u+=c;prod[i.prod]=prod[i.prod]||{c:0,v:0};prod[i.prod].c+=c;prod[i.prod].v+=(+i.peso||c)*(+i.precio||PR(i.prod,o.fecha));
       if(i.prod==='Plato de fondo'){pl+=c;const k=(i.op||'Sin detalle').trim().toLowerCase();op[k]=(op[k]||0)+c}else if(i.prod.startsWith('Bowl'))bw+=c;else so+=c})});
   const dias=Object.keys(dia).length;let km=0;try{(await rpc('barda_recorridos_rango',{p_desde:a,p_hasta:h})||[]).forEach(x=>km+=+x.km)}catch(e){}
   $('#nk').innerHTML=[['Pedidos',R.length],['Unidades',un],['Platos de fondo',pl],['Bowls',bw],['Sorrentinos',so],['Vendido',money(ven),1],['Ticket promedio',money(R.length?ven/R.length:0)],['Promedio por día',dias?Math.round(un/dias)+' u.':'0'],['Falta cobrar',money(deb)],['Km recorridos',km.toFixed(1).replace('.',',')+' km']].map(([x,y,c])=>`<div class="kpi ${c?'acc':''}"><span>${x}</span><b>${y}</b></div>`).join('');
@@ -1388,10 +1402,11 @@ function renderEsp(abrir){
     <div class="body" style="display:block">
       <label>Nombre de la pestaña</label><input data-k="tit" value="${esc(e.titulo)}">
       <div class="two"><div><label>Entrega</label><input type="date" data-k="ent" value="${esc(String(e.entrega).slice(0,10))}"></div><div><label>Pedidos hasta</label><input type="datetime-local" data-k="has" value="${esc(h)}"></div></div>
+      <label>Horario de entrega</label><input data-k="hor" value="${esc(e.horario||'')}" placeholder="Ej.: de 16 a 20 h">
       <label>Color</label><select data-k="col">${ECOL.map(([c,n])=>`<option value="${c}" ${c===e.color?'selected':''}>${n}</option>`).join('')}</select>
       <label>Texto para los clientes</label><input data-k="not" value="${esc(e.nota||'')}" placeholder="Ej.: vienen listos para congelar">
       <label>Productos (uno por línea)</label><textarea data-k="pro" rows="5">${esc(prodTxt(e.productos))}</textarea>
-      <div class="note">Formato: <b>nombre | precio | unidad | veg | opciones | descripción</b>. Unidad <b>kg</b> = se pide por kilo entero, mínimo 1; otra palabra (caja, bandeja, 10 u.) = por unidad. Opciones: <i>Relleno: Verdura, Calabaza ; Salsa: Pesto, Fileto</i>.</div>
+      <div class="note">Formato: <b>nombre | precio | unidad | veg | opciones | descripción</b>. Unidad <b>kg</b> = se pide por unidad de 1 kg o más y el precio final lo da la balanza; otra palabra (caja, bandeja, 10 u.) = por unidad. Opciones: <i>Relleno: Verdura, Calabaza ; Salsa: Pesto, Fileto</i>.</div>
       <label class="sw" style="margin-top:10px;color:var(--ink)"><input type="checkbox" data-k="act" ${e.activo?'checked':''}>Abierto a pedidos</label>
       <div class="row" style="justify-content:space-between;margin-top:10px;align-items:center;gap:8px;flex-wrap:wrap"><span class="note" data-k="msg"></span>
         <span style="display:flex;gap:8px">${e.id?`<button type="button" class="ghost" data-k="lnk" style="background:#fff;color:var(--g)">Copiar link</button><button type="button" class="ghost" data-k="del" style="background:#fff;color:#b3261e">Borrar</button>`:''}<button type="button" class="add" data-k="sav" style="min-height:44px;padding:0 18px">GUARDAR</button></span></div>
@@ -1400,7 +1415,7 @@ function renderEsp(abrir){
     q('sav').onclick=async()=>{const pr=parseProd(q('pro').value);if(!q('tit').value.trim()||!q('ent').value||!q('has').value){q('msg').textContent='Completá nombre, entrega y cierre.';return}
       if(q('act').checked&&pr.some(p=>!p.precio)){q('msg').textContent='Hay productos sin precio: no se puede abrir.';return}
       q('sav').disabled=true;q('msg').textContent='Guardando…';
-      try{const r=await rpc('barda_especial_guardar',{p:{id:e.id||'',titulo:q('tit').value.trim(),color:q('col').value,entrega:q('ent').value,hasta:q('has').value,activo:q('act').checked,nota:q('not').value.trim(),productos:pr}});
+      try{const r=await rpc('barda_especial_guardar',{p:{id:e.id||'',titulo:q('tit').value.trim(),color:q('col').value,entrega:q('ent').value,hasta:q('has').value,activo:q('act').checked,nota:q('not').value.trim(),horario:q('hor').value.trim(),productos:pr}});
         ESPS[i]=r;sumarProdEsp();renderEsp(i);setStatus('Especial guardado.')}catch(err){q('msg').textContent='No se pudo guardar.';q('sav').disabled=false}};
     const l=q('lnk');if(l)l.onclick=async()=>{const t=`¡Hola! Ya podés pedir ${e.titulo} acá 👇\nhttps://barda.neuzeker.com/pedir/?especial=${e.slug}`;try{await navigator.clipboard.writeText(t);setStatus('Link copiado.')}catch(_){prompt('Copiá este mensaje:',t)}};
     const d=q('del');if(d)d.onclick=async()=>{if(!confirm('¿Borrar este especial? Los pedidos que ya entraron no se borran.'))return;try{await rpc('barda_especial_borrar',{p_id:e.id});ESPS.splice(i,1);renderEsp()}catch(_){setStatus('No se pudo borrar.')}};
@@ -1411,10 +1426,10 @@ function itRow(i={prod:'Plato de fondo',op:'',cant:1}){
   const d=document.createElement('div');d.className='it';
   if(i.prod&&!PRICE[i.prod]){PROD.push([i.prod,+i.precio||0]);PRICE[i.prod]=+i.precio||0}
   d.innerHTML=`<select aria-label="Producto">${PROD.filter(([p])=>!/ · ½ kg$/.test(p)||p===i.prod).map(([p])=>`<option ${p===i.prod?'selected':''}>${esc(p)}</option>`).join('')}</select><input aria-label="Opción" list="ops" placeholder="Opción (ej.: milanesa de pollo)" value="${esc(i.op)}"><input aria-label="Cantidad" type="number" min="1" inputmode="numeric" value="${esc(i.cant)}"><button type="button" aria-label="Quitar">×</button>`;
-  d.querySelector('button').onclick=()=>{d.remove();fsum()};d.oninput=fsum;$('#its').append(d);
+  d._i=i;d.querySelector('button').onclick=()=>{d.remove();fsum()};d.oninput=fsum;$('#its').append(d);
 }
-function readItems(){return [...document.querySelectorAll('#its .it')].map(d=>{const[s,o,c]=d.querySelectorAll('select,input');return{prod:s.value,op:o.value.trim(),cant:Math.max(1,parseInt(c.value)||1),precio:PR(s.value,fecha)}})}
-function fsum(){const t=readItems().reduce((a,i)=>a+i.cant*i.precio,0);$('#fsum').textContent='Total: '+money(t)}
+function readItems(){return [...document.querySelectorAll('#its .it')].map(d=>{const[s,o,c]=d.querySelectorAll('select,input');const cant=Math.max(1,parseInt(c.value)||1),v=d._i||{},ig=v.prod===s.value;const r={prod:s.value,op:o.value.trim(),cant,precio:ig&&+v.precio?+v.precio:PR(s.value,fecha)};if(ig&&+v.peso&&+v.cant===cant)r.peso=+v.peso;return r})}
+function fsum(){const I=readItems(),t=I.reduce((a,i)=>a+val(i),0);$('#fsum').textContent=(I.some(i=>esKg(i,editId?$('#ffe').value:fecha)&&!i.peso)?'Estimado (falta pesar): ':'Total: ')+money(t)}
 function openForm(o){
   editId=o?o.id:null;$('#ftit').textContent=o?'EDITAR COMANDA '+o.num:'NUEVO PEDIDO · '+turno.toUpperCase();
   $('#cli').value=o?.cliente||'';$('#tel').value=o?.tel||'';$('#dir').value=o?.dir||'';$('#pago').value=o?.pago||'Transferencia';$('#nota').value=o?.nota||'';$('#cob').checked=!!o?.cobrado;$('#cobq').value=o?.cobra||ls.get('barda-cobra')||'Richard';
@@ -1426,7 +1441,7 @@ $('#addit').onclick=()=>{itRow({prod:'Bowl Barda',op:'',cant:1});fsum()};
 $('#cancel').onclick=()=>$('#dlg').close();
 $('#frm').addEventListener('submit',async e=>{
   e.preventDefault();const items=readItems();if(!items.length){itRow();return}
-  const body={cliente:$('#cli').value.trim(),tel:$('#tel').value.trim(),dir:$('#dir').value.trim(),pago:$('#pago').value,nota:$('#nota').value.trim(),cobrado:$('#cob').checked,cobra:$('#cobq').value,items,total:items.reduce((a,i)=>a+i.cant*i.precio,0)};
+  const body={cliente:$('#cli').value.trim(),tel:$('#tel').value.trim(),dir:$('#dir').value.trim(),pago:$('#pago').value,nota:$('#nota').value.trim(),cobrado:$('#cob').checked,cobra:$('#cobq').value,items,total:Math.round(items.reduce((a,i)=>a+val(i),0))};
   $('#gbtn').disabled=true;
   try{
     const nf=$('#ffe').value,nt=$('#ftu').value;
@@ -1438,16 +1453,35 @@ $('#frm').addEventListener('submit',async e=>{
 });
 
 let pendingDel=null;
+// ---------- Pesar y avisar el precio
+let pesO=null;
+const pesV=x=>{const n=parseFloat(String(x.value).replace(',','.'));return n>0?n:0};
+function pesSum(){let t=0,f=0;pesO.items.forEach((i,k)=>{if(!esKg(i,pesO.fecha)){t+=val(i);return}
+    const x=$('#pes'+k),n=pesV(x);if(!n)f++;t+=n*i.precio;$('#pem'+k).textContent=n?money(n*i.precio)+(n>=20?' · ¿Está en kilos?':n<i.cant?' · Menos de 1 kg por unidad':''):'—'});
+  $('#pesum').textContent=(f?'Falta pesar '+f+' · ':'')+'Total: '+money(t)}
+function abrirPeso(o){pesO=o;$('#petit').textContent=`PESAR · COMANDA ${o.num}`;
+  $('#pesl').innerHTML=o.items.map((i,k)=>esKg(i,o.fecha)?`<label for="pes${k}">${esc(i.cant)} × ${esc(corto(i.prod))} · ${money(i.precio)} el kilo</label><div class="two" style="align-items:center"><input id="pes${k}" inputmode="decimal" autocomplete="off" placeholder="Ej.: 1,250" value="${+i.peso?String(i.peso).replace('.',','):''}"><b id="pem${k}">—</b></div>`:'').join('');
+  $('#pesl').querySelectorAll('input').forEach(x=>x.oninput=pesSum);pesSum();$('#dpes').showModal()}
+$('#peno').onclick=()=>$('#dpes').close();
+$('#fpes').addEventListener('submit',async e=>{e.preventDefault();const o=pesO,b=$('#peok');
+  const items=o.items.map((i,k)=>{if(!esKg(i,o.fecha))return i;const n=pesV($('#pes'+k)),r={...i};if(n)r.peso=n;else delete r.peso;return r});
+  const total=Math.round(items.reduce((a,i)=>a+val(i),0));b.disabled=true;
+  try{await rpc('barda_guardar',{p:{id:o.id,items,total}});o.items=items;o.total=total;$('#dpes').close();render();setStatus('Peso guardado.')}
+  catch(_){$('#pesum').textContent='No se pudo guardar. Probá de nuevo.'}finally{b.disabled=false}});
+function avisarPeso(o){const hs=horarioDe(o),[y,m,d]=String(o.fecha).slice(0,10).split('-');
+  const txt=`¡Hola ${String(o.cliente).trim().split(' ')[0]}! Somos Barda. Ya pesamos tu pedido N° ${o.num}:\n\n`+o.items.map(i=>esKg(i,o.fecha)?`• ${corto(i.prod)}: ${kgs(i.peso)} × ${money(i.precio)} = ${money(val(i))}`:`• ${i.cant} × ${i.prod}: ${money(val(i))}`).join('\n')+`\n\n*Total: ${money(o.total)}*\n\n`+(o.cobrado?'Ya está pago, ¡gracias!':'Pagás en la entrega: en efectivo o por transferencia al alias *barda.26* (Richard Pedrero, Lemon).')+`\nTe lo llevamos el ${+d}/${+m}${hs?' '+hs:''}.`;
+  window.open('https://wa.me/'+waNum(o.tel)+'?text='+encodeURIComponent(txt),'_blank')}
 // ---------- Imprimir comandas
 let impL=[];
 function abrirImp(L){if(!L.length){setStatus('No hay comandas para imprimir en este turno.');return}
   impL=L;$('#ptit').textContent=L.length===1?`IMPRIMIR LA COMANDA ${L[0].num}`:`IMPRIMIR ${L.length} COMANDAS`;$('#ppap').value=ls.get('barda-papel')||'a4';$('#dimp').showModal()}
 function ticket(o){
-  const it=(o.items||[]).map(i=>{const kg=/ · (½|1) kg$/.test(i.prod);const n=kg?(/ · ½ kg$/.test(i.prod)?i.cant/2:+i.cant).toLocaleString('es-AR')+' kg':i.cant+'×';return `<li><b>${esc(n)}</b><div>${esc(kg?i.prod.replace(/ · (½|1) kg$/,''):i.prod)}${i.op?`<small>${esc(i.op)}</small>`:''}</div></li>`}).join('');
-  return `<section class="tk"><div class="a"><b>N° ${esc(o.num)}</b><span>BARDA<br>${dmy(String(o.fecha||fecha).slice(0,10))}<br>${esc(o.turno)}</span></div>
+  const hs=conPeso(o)?horarioDe(o):'';
+  const it=(o.items||[]).map(i=>{if(esKg(i,o.fecha))return `<li><b>${esc(i.cant)}×</b><div>${esc(corto(i.prod))}${i.op?`<small>${esc(i.op)}</small>`:''}<small>${+i.peso?`${kgs(i.peso)} × ${money(i.precio)} = ${money(val(i))}`:'Peso: ____________ kg'}</small></div></li>`;const kg=/ · (½|1) kg$/.test(i.prod);const n=kg?(/ · ½ kg$/.test(i.prod)?i.cant/2:+i.cant).toLocaleString('es-AR')+' kg':i.cant+'×';return `<li><b>${esc(n)}</b><div>${esc(kg?i.prod.replace(/ · (½|1) kg$/,''):i.prod)}${i.op?`<small>${esc(i.op)}</small>`:''}</div></li>`}).join('');
+  return `<section class="tk"><div class="a"><b>N° ${esc(o.num)}</b><span>BARDA<br>${dmy(String(o.fecha||fecha).slice(0,10))}<br>${esc(hs||o.turno)}</span></div>
   <h3>${esc(o.cliente)}</h3><p>${esc(o.dir||'Sin dirección')}</p>${o.tel?`<p>Tel. ${esc(o.tel)}</p>`:''}
   <ul>${it}</ul>${o.nota?`<div class="n">${esc(o.nota)}</div>`:''}
-  <div class="t"><span>TOTAL</span><span>${money(o.total)}</span></div><p class="c">${o.cobrado?'YA ESTÁ PAGO':'A COBRAR'}${o.pago?' · '+esc(o.pago):''}</p></section>`}
+  <div class="t"><span>TOTAL</span><span>${porPesar(o)?'A PESAR':money(o.total)}</span></div><p class="c">${o.cobrado?'YA ESTÁ PAGO':'A COBRAR'}${o.pago?' · '+esc(o.pago):''}</p></section>`}
 $('#imprimir').onclick=()=>abrirImp(cur());
 $('#pno').onclick=()=>$('#dimp').close();
 $('#fimp').addEventListener('submit',e=>{e.preventDefault();const k=$('#ppap').value;ls.set('barda-papel',k);$('#dimp').close();
@@ -1465,6 +1499,8 @@ $('#lista').addEventListener('click',async e=>{
     if(b.dataset.a==='cob'){o.cobrado=!o.cobrado;render();await rpc('barda_guardar',{p:{id,cobrado:o.cobrado}})}
     if(b.dataset.a==='edit')openForm(o);
     if(b.dataset.a==='imp')abrirImp([o]);
+    if(b.dataset.a==='pesar')abrirPeso(o);
+    if(b.dataset.a==='avisar')avisarPeso(o);
     if(b.dataset.a==='del'){pendingDel=id;$('#cmsg').textContent=`¿Borrar la comanda ${o.num} de ${o.cliente}?`;$('#confirm').showModal()}
   }catch(err){setStatus('No se pudo guardar el cambio.');load(true)}
 });

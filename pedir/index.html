@@ -138,7 +138,7 @@ main{padding-bottom:30px}
       <input id="tel" name="tel" type="tel" inputmode="tel" autocomplete="tel" required maxlength="25" placeholder="299 …">
       <label for="dir">Dirección de entrega <em>*</em></label>
       <input id="dir" name="street-address" autocomplete="street-address" required maxlength="160" placeholder="Calle, número, depto o barrio">
-      <label>¿Cómo pagás?</label>
+      <label id="plab">¿Cómo pagás?</label>
       <div class="seg" id="pago" role="group" aria-label="Forma de pago"><button type="button" data-p="Transferencia" aria-pressed="true">Transferir ahora</button><button type="button" data-p="Al recibir" aria-pressed="false">Pagar al recibir</button></div><p class="pnota" id="pnota">Al confirmar te mostramos el alias para transferir.</p>
       <label for="nota">Algo más que tengamos que saber</label>
       <textarea id="nota" maxlength="300" placeholder="Timbre, horario, alergias…"></textarea>
@@ -148,7 +148,7 @@ main{padding-bottom:30px}
   </section>
   <section id="paso2" class="ok" hidden></section>
 </main>
-<footer class="pie"><img src="img/logo-chico.webp" alt="" width="200" height="104"><b>Hecho en Neuquén</b><a class="qr" href="https://wa.me/5492994198528"><img src="img/qr-whatsapp.svg" alt="QR para escribirle a Barda por WhatsApp" width="150" height="150"></a><span>¿Dudas? Escaneá el QR o escribinos al <a href="https://wa.me/5492994198528">299 419-8528</a></span></footer>
+<footer class="pie"><img src="img/logo-chico.webp" alt="" width="200" height="104"><b>Hecho en Neuquén</b><a class="qr" href="https://wa.me/5492994198528"><img src="img/qr-whatsapp.svg" alt="QR para escribirle a Barda por WhatsApp" width="150" height="150"></a><span>¿Dudas? Escaneá el QR o escribinos al <a href="https://wa.me/5492994198528">299 419-8528</a></span><span>Barda es parte de <a href="https://neuzeker.com">neuzeker.com</a></span></footer>
 <div class="bar" id="bar"><div><div class="tt" id="tot">$0<small>Elegí tus platos</small></div><button id="enviar" disabled>Pedir</button></div></div>
 <script>
 const SB='https://wyumpaadaahgvdoltqfi.supabase.co/rest/v1/rpc/',KEY='sb_publishable_USxHAWAFogmp83T2mFQR5A_1CeY_Yum',WA='5492994198528';
@@ -231,6 +231,7 @@ let ESP=[];
 let modo='dia',fcart={};
 const kgTxt=h=>(h/2).toLocaleString('es-AR')+' kg';
 const espAct=()=>ESP.find(e=>e.slug===modo);
+const porBal=()=>modo!=='dia'&&(espAct()?.productos||[]).some(p=>p.unidad==='kg');
 const DLL=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 function fechaLarga(f){const x=dOf(String(f).slice(0,10));return `${DLL[x.getDay()]} ${x.getDate()}/${x.getMonth()+1}`}
 function hastaTxt(h){const [f,t]=String(h).replace('T',' ').split(' ');const hm=(t||'23:59').slice(0,5);return fechaLarga(f)+(hm==='23:59'?'':' a las '+hm+' h')}
@@ -248,24 +249,26 @@ function combosDe(p){const G=(p.grupos||[]).filter(g=>g.ops&&g.ops.length);let o
 const fkey=(i,v)=>i+'|'+v.join('|');
 function renderFiesta(){
   const E=espAct();if(!E){modo='dia';render();return}
-  let h=`<div class="fhead" style="background:${esc(E.color)};color:${txtCol(E.color)}"><b>${esc(E.titulo)}</b><span>Pedidos hasta el ${hastaTxt(E.hasta)} · entrega el ${fechaLarga(E.entrega)}</span></div>
-  ${E.nota?`<p style="color:var(--mut);margin:10px 0">${esc(E.nota)}</p>`:''}${E.productos.some(p=>p.unidad==='kg')?'<p style="color:var(--mut);margin:0 0 10px">Lo que se vende por kilo se pide por kilo entero: mínimo 1 kg.</p>':''}`;
+  let h=`<div class="fhead" style="background:${esc(E.color)};color:${txtCol(E.color)}"><b>${esc(E.titulo)}</b><span>Pedidos hasta el ${hastaTxt(E.hasta)} · entrega el ${fechaLarga(E.entrega)}${E.horario?' '+esc(E.horario):''}</span></div>
+  ${E.nota?`<p style="color:var(--mut);margin:10px 0">${esc(E.nota)}</p>`:''}${E.productos.some(p=>p.unidad==='kg')?'<p style="color:var(--mut);margin:0 0 10px"><b>Elegís por unidad, mínimo 1 kg cada una.</b> El total que ves es una estimación: el precio final lo da la balanza.</p>':''}`;
   E.productos.forEach((p,i)=>{const C=combosDe(p),kg=p.unidad==='kg';const n=C.reduce((s,c)=>s+(fcart[fkey(i,c)]||0),0);
-    h+=`<article class="card ${n?'on':''}"><div class="ch"><div class="info"><span class="tag">${kg?'Por kilo':esc(p.unidad)}</span><h3>${esc(p.n)}${p.veg?' '+LEAF:''}</h3>${p.desc?`<p>${esc(p.desc)}</p>`:''}<div class="price">${money(p.precio)} <small>${kg?'el kilo':'la '+esc(p.unidad)}</small></div></div>
+    h+=`<article class="card ${n?'on':''}"><div class="ch"><div class="info"><span class="tag">${kg?'Por unidad · mínimo 1 kg':esc(p.unidad)}</span><h3>${esc(p.n)}${p.veg?' '+LEAF:''}</h3>${p.desc?`<p>${esc(p.desc)}</p>`:''}<div class="price">${money(p.precio)} <small>${kg?'el kilo':'la '+esc(p.unidad)}</small></div></div>
     ${C.length===1&&!C[0].length?fstep(fkey(i,[]),kg,p.n):''}</div>
     ${C[0].length?`<div class="vars"><small>Elegí ${esc((p.grupos||[]).map(g=>g.t.toLowerCase()).join(' y '))}:</small>${C.map(c=>`<div class="vrow ${fcart[fkey(i,c)]?'on':''}"><div><b>${esc(c.join(' · '))}</b></div>${fstep(fkey(i,c),kg,c.join(' '))}</div>`).join('')}</div>`:''}</article>`});
   $('#menu').innerHTML=h;
   document.querySelectorAll('.fst').forEach(st=>st.querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=st.dataset.key;fcart[k]=Math.max(0,Math.min(40,(fcart[k]||0)+(b.dataset.a==='+'?1:-1)));if(!fcart[k])delete fcart[k];renderFiesta();renderBar()}));
 }
-function fstep(k,kg,label){const n=fcart[k]||0;return `<div class="step fst" data-key="${esc(k)}">${n?`<button type="button" data-a="-" aria-label="Menos">−</button><output style="min-width:${kg?56:22}px">${kg?n+' kg':n}</output>`:''}<button type="button" data-a="+" class="${n?'':'add'}" aria-label="Agregar ${esc(label)}">+</button></div>`}
+function fstep(k,kg,label){const n=fcart[k]||0;return `<div class="step fst" data-key="${esc(k)}">${n?`<button type="button" data-a="-" aria-label="Menos">−</button><output style="min-width:22px">${n}</output>`:''}<button type="button" data-a="+" class="${n?'':'add'}" aria-label="Agregar ${esc(label)}">+</button></div>`}
 function fTotal(){const E=espAct();if(!E)return 0;return Object.entries(fcart).reduce((s,[k,n])=>{const p=E.productos[+k.split('|')[0]];return s+p.precio*n},0)}
 
 function total(){if(modo!=='dia')return fTotal();return Object.entries(cart).reduce((s,[k,c])=>s+(k.startsWith('P|')?+dia.plato_precio:bowlP(dia.fecha))*c.cant,0)}
-function renderBar(){const n=modo==='dia'?Object.values(cart).reduce((s,c)=>s+c.cant,0):Object.keys(fcart).length;$('#tot').innerHTML=`${money(total())}<small>${n?n+(modo==='dia'?(n>1?' platos':' plato'):(n>1?' productos':' producto')):'Elegí tus platos'}</small>`;$('#enviar').disabled=!n}
+function renderBar(){const n=modo==='dia'?Object.values(cart).reduce((s,c)=>s+c.cant,0):Object.keys(fcart).length;$('#tot').innerHTML=`${money(total())}<small>${n&&porBal()?'Estimado · se paga en la entrega':n?n+(modo==='dia'?(n>1?' platos':' plato'):(n>1?' productos':' producto')):'Elegí tus platos'}</small>`;$('#enviar').disabled=!n}
 function render(){renderModos();renderAviso();const fi=modo!=='dia';$('#secDia').hidden=fi;
   $('#h2menu').innerHTML=fi?'1 · <span>¿Qué vas a llevar?</span>':'2 · <span>¿Qué vas a comer?</span>';
   $('#h2datos').textContent=fi?'2 · ':'3 · ';
-  if(fi)renderFiesta();else{renderDias();renderMenu()}renderBar()}
+  if(fi)renderFiesta();else{renderDias();renderMenu()}
+  const bal=porBal();$('#pago').style.display=bal?'none':'';$('#plab').textContent=bal?'Pago en la entrega':'¿Cómo pagás?';$('#pnota').textContent=bal?'Pesamos tu pedido, te mandamos el precio final por WhatsApp y pagás cuando te lo entregamos.':pago==='Transferencia'?'Al confirmar te mostramos el alias para transferir.':'Pagás cuando llega el pedido: en efectivo o con transferencia.';
+  renderBar()}
 
 $('#pago').querySelectorAll('button').forEach(b=>b.onclick=()=>{pago=b.dataset.p;$('#pago').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#pnota').textContent=pago==='Transferencia'?'Al confirmar te mostramos el alias para transferir.':'Pagás cuando llega el pedido: en efectivo o con transferencia.'});
 ['nom','tel','dir'].forEach(id=>{const v=ls.get('barda-'+id);if(v)$('#'+id).value=v});
@@ -279,7 +282,7 @@ $('#enviar').onclick=async()=>{
   const dg=tel.replace(/\D/g,'');if(dg.length<7)return fail('Revisá el teléfono.',$('#tel'));
   if(dir.length<5)return fail('Poné la dirección de entrega.',$('#dir'));
   if(modo!=='dia'){const E=espAct();const items=Object.entries(fcart).map(([k,cant])=>{const [i,...v]=k.split('|');return{i:+i,vars:v.filter(x=>x!==''),cant}});const b=$('#enviar');b.disabled=true;b.textContent='Enviando…';
-    try{const r=await call('barda_pedido_especial',{p:{especial:E.id,medida:'kilo',cliente:nom,tel,dir,pago,nota:$('#nota').value.trim(),items,web:$('#web').value}});
+    try{const r=await call('barda_pedido_especial',{p:{especial:E.id,medida:'balanza',cliente:nom,tel,dir,pago,nota:$('#nota').value.trim(),items,web:$('#web').value}});
       ['nom','tel','dir'].forEach(id=>ls.set('barda-'+id,$('#'+id).value.trim()));listo(r,nom)}catch(e){fail(e.message)}finally{b.textContent='Pedir';renderBar()}return}
   const items=Object.entries(cart).map(([k,c])=>k.startsWith('P|')?{prod:'Plato de fondo',vars:k.slice(2)?k.slice(2).split('|'):[],cant:c.cant,op:sinTxt(sinP)}:{prod:k,cant:c.cant,op:sinTxt(c.sin)});
   const b=$('#enviar');b.disabled=true;b.textContent='Enviando…';
@@ -291,14 +294,15 @@ $('#enviar').onclick=async()=>{
 };
 function listo(r,nom){
   const x=dOf(r.fecha);const fe=`${DL[x.getDay()]} ${x.getDate()}/${x.getMonth()+1}`;
-  const lines=r.items.map(i=>/ · 1 kg$/.test(i.prod)?`${i.cant} kg de ${i.prod.replace(' · 1 kg','')}`:/ · ½ kg$/.test(i.prod)?`${kgTxt(i.cant)} de ${i.prod.replace(' · ½ kg','')}`:r.evento?`${i.cant} × ${i.prod}`:`${i.cant} × ${i.prod==='Plato de fondo'?i.op:i.prod+(i.op?' ('+i.op+')':'')}`);
-  const msg=`¡Hola Barda! Hice el pedido N° ${r.num}${r.evento?' de '+r.evento:''} para el ${fe}${r.evento?'':' ('+r.turno+')'}.\n${lines.join('\n')}\nTotal: ${money(r.total)} · ${pago==='Transferencia'?'Transferí al alias barda.26, te mando el comprobante':'Pago al recibir'}\nA nombre de ${nom}.`;
+  const lines=r.items.map(i=>/ · 1 kg$/.test(i.prod)?`${i.cant} × ${i.prod.replace(' · 1 kg','')} (1 kg o más${i.cant>1?' cada uno':''})`:/ · ½ kg$/.test(i.prod)?`${kgTxt(i.cant)} de ${i.prod.replace(' · ½ kg','')}`:r.evento?`${i.cant} × ${i.prod}`:`${i.cant} × ${i.prod==='Plato de fondo'?i.op:i.prod+(i.op?' ('+i.op+')':'')}`);
+  const bal=!!r.balanza,hs=r.horario?' '+r.horario:'';
+  const msg=bal?`¡Hola Barda! Hice el pedido N° ${r.num} de ${r.evento} para el ${fe}${hs}.\n${lines.join('\n')}\nEspero el precio final cuando lo pesen. Pago en la entrega.\nA nombre de ${nom}.`:`¡Hola Barda! Hice el pedido N° ${r.num}${r.evento?' de '+r.evento:''} para el ${fe}${r.evento?'':' ('+r.turno+')'}.\n${lines.join('\n')}\nTotal: ${money(r.total)} · ${pago==='Transferencia'?'Transferí al alias barda.26, te mando el comprobante':'Pago al recibir'}\nA nombre de ${nom}.`;
   $('#paso1').hidden=true;$('#bar').hidden=true;
   const s=$('#paso2');s.hidden=false;
-  s.innerHTML=`<h2 style="margin-top:30px">¡Pedido <span>recibido!</span></h2><div class="big">N° ${r.num}</div><p>${r.evento?'Pedido de <b>'+esc(r.evento)+'</b> · entrega el <b>'+fe+'</b>':'Para el <b>'+fe+'</b> · '+esc(r.turno)+' · reparto de 13 a 15 h'}</p>
-   <ul>${lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul><p class="tot2">Total ${money(r.total)}</p>${r.evento?(/pack/i.test(espAct()?.nota||'')?'<p style="margin-top:-8px;color:var(--mut)">Si armaste un pack, te confirmamos el precio especial por WhatsApp.</p>':''):'<p style="margin-top:-8px;color:var(--mut)">Incluye envío.</p>'}
-   ${pago==='Transferencia'?`<div class="pagobox"><b>Transferí ${money(r.total)}</b><div class="prow"><span>Alias</span><strong>${ALIAS}</strong><button type="button" class="cp" data-cp="${ALIAS}">Copiar</button></div><div class="prow"><span>CVU</span><strong class="cvu">${CVU}</strong><button type="button" class="cp" data-cp="${CVU}">Copiar</button></div><div class="prow"><span>Titular</span><strong>Richard Pedrero · Lemon</strong></div><p>Después mandanos el comprobante por WhatsApp con el botón de abajo.</p></div>`:'<p>Pagás cuando llega el pedido: en efectivo o con transferencia.</p>'}
-   <a class="btn wa" href="https://wa.me/${WA}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${pago==='Transferencia'?'Mandar comprobante por WhatsApp':'Avisar por WhatsApp'}</a>
+  s.innerHTML=`<h2 style="margin-top:30px">¡Pedido <span>recibido!</span></h2><div class="big">N° ${r.num}</div><p>${r.evento?'Pedido de <b>'+esc(r.evento)+'</b> · entrega el <b>'+fe+esc(hs)+'</b>':'Para el <b>'+fe+'</b> · '+esc(r.turno)+' · reparto de 13 a 15 h'}</p>
+   <ul>${lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul><p class="tot2">${bal?'Estimado desde':'Total'} ${money(r.total)}</p>${r.evento?(/pack/i.test(espAct()?.nota||'')?'<p style="margin-top:-8px;color:var(--mut)">Si armaste un pack, te confirmamos el precio especial por WhatsApp.</p>':''):'<p style="margin-top:-8px;color:var(--mut)">Incluye envío.</p>'}
+   ${bal?`<div class="pagobox"><b>Aclaración de la casa</b><p>Cada plato pesa 1 kg o un poco más. Lo pesamos, te mandamos el precio final por WhatsApp y <b>pagás en la entrega</b>. Todavía no transfieras.</p></div><div class="pagobox"><b>Datos para pagar</b><div class="prow"><span>Alias</span><strong>${ALIAS}</strong><button type="button" class="cp" data-cp="${ALIAS}">Copiar</button></div><div class="prow"><span>CVU</span><strong class="cvu">${CVU}</strong><button type="button" class="cp" data-cp="${CVU}">Copiar</button></div><div class="prow"><span>Titular</span><strong>Richard Pedrero · Lemon</strong></div><p>También podés pagar en efectivo cuando te lo llevamos.</p></div>`:pago==='Transferencia'?`<div class="pagobox"><b>Transferí ${money(r.total)}</b><div class="prow"><span>Alias</span><strong>${ALIAS}</strong><button type="button" class="cp" data-cp="${ALIAS}">Copiar</button></div><div class="prow"><span>CVU</span><strong class="cvu">${CVU}</strong><button type="button" class="cp" data-cp="${CVU}">Copiar</button></div><div class="prow"><span>Titular</span><strong>Richard Pedrero · Lemon</strong></div><p>Después mandanos el comprobante por WhatsApp con el botón de abajo.</p></div>`:'<p>Pagás cuando llega el pedido: en efectivo o con transferencia.</p>'}
+   <a class="btn wa" href="https://wa.me/${WA}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${!bal&&pago==='Transferencia'?'Mandar comprobante por WhatsApp':'Avisar por WhatsApp'}</a>
    <button class="lnk" id="otro">Hacer otro pedido</button>`;
   s.querySelectorAll('.cp').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.cp);b.textContent='¡Copiado!'}catch(_){prompt('Copiá:',b.dataset.cp)}});
   $('#otro').onclick=()=>{cart={};sinP=[];fcart={};s.hidden=true;$('#paso1').hidden=false;$('#bar').hidden=false;render();scrollTo(0,0)};
