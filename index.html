@@ -10,7 +10,7 @@ if(location.hostname==='barda.neuzeker.com'){
 }
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Barda, comida de fondo</title>
+<title>Barda | Bowls y comida lista en Neuquén, con envío</title>
 <meta name="claude:search" content="Sitio de una sola página de Barda, una cocina de Neuquén. Muestra los bowls de la semana, el plato de fondo, los packs, la suscripción mensual y quiénes son, con botones para pedir online o por WhatsApp. Foto de la barda al atardecer, verde, naranja y crema. Landing page, menú, web de restaurante.">
 <meta name="description" content="Bowls y platos de fondo hechos en Neuquén, con envío incluido. Pedí hasta las 10 h y te lo llevamos de 13 a 15 h.">
 <meta property="og:title" content="Barda, comida de fondo">
@@ -18,14 +18,26 @@ if(location.hostname==='barda.neuzeker.com'){
 <meta property="og:image" content="https://barda.neuzeker.com/img/compartir.jpg">
 <meta property="og:url" content="https://barda.neuzeker.com/">
 <meta property="og:type" content="website">
-<link rel="icon" type="image/webp" href="pedir/img/logo-chico.webp">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Página de Barda: la barda de Neuquén al atardecer y el texto Entrená tranquilo, nosotros cocinamos">
+<meta property="og:locale" content="es_AR">
+<meta property="og:site_name" content="Barda">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://barda.neuzeker.com/">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="192x192" href="/img/icono-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" as="image" href="img/atardecer-m.webp" media="(max-width:760px)" fetchpriority="high">
+<link rel="preload" as="image" href="img/atardecer.webp" media="(min-width:761px)" fetchpriority="high">
+<link rel="preload" as="font" type="font/woff2" href="pedir/fonts/BarlowCondensed-Black.woff2" crossorigin>
 <meta name="theme-color" content="#014D3D">
 <style>
-@font-face{font-family:Barlow;src:url(pedir/fonts/Barlow-Regular.ttf);font-weight:400;font-display:swap}
-@font-face{font-family:Barlow;src:url(pedir/fonts/Barlow-SemiBold.ttf);font-weight:600;font-display:swap}
-@font-face{font-family:Barlow;src:url(pedir/fonts/Barlow-Bold.ttf);font-weight:700;font-display:swap}
-@font-face{font-family:"Barlow Condensed";src:url(pedir/fonts/BarlowCondensed-ExtraBold.ttf);font-weight:800;font-display:swap}
-@font-face{font-family:"Barlow Condensed";src:url(pedir/fonts/BarlowCondensed-Black.ttf);font-weight:900;font-display:swap}
+@font-face{font-family:Barlow;src:url(pedir/fonts/Barlow-Regular.woff2);font-weight:400;font-display:swap}
+@font-face{font-family:Barlow;src:url(pedir/fonts/Barlow-SemiBold.woff2);font-weight:600;font-display:swap}
+@font-face{font-family:Barlow;src:url(pedir/fonts/Barlow-Bold.woff2);font-weight:700;font-display:swap}
+@font-face{font-family:"Barlow Condensed";src:url(pedir/fonts/BarlowCondensed-ExtraBold.woff2);font-weight:800;font-display:swap}
+@font-face{font-family:"Barlow Condensed";src:url(pedir/fonts/BarlowCondensed-Black.woff2);font-weight:900;font-display:swap}
 #equipo:not([hidden]){display:block}
 :root{color-scheme:light;--v:#014D3D;--n:#D56314;--c:#FBF2DC;--ce:#7CC4EE;--t:#101412}
 *{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth;scroll-padding-top:76px}
@@ -50,7 +62,7 @@ header .btn{min-height:44px;font-size:21px;padding:8px 20px}
 .hero>*{position:relative}.hero h1{font-size:clamp(54px,8.4vw,108px);line-height:.9}.hero p{font-size:20px;font-weight:600;max-width:34ch;margin:20px 0 26px}
 .hero .a{display:flex;flex-wrap:wrap;gap:12px}.hero .w{background:rgba(1,40,32,.75);color:var(--c);box-shadow:inset 0 0 0 2px var(--c)}
 
-@media(max-width:760px){.hero{padding-block:170px 30px;min-height:0;background-position:62% 60%}}
+@media(max-width:760px){.hero{background-image:url(img/atardecer-m.webp);padding-block:170px 30px;min-height:0;background-position:62% 60%}}
 </style>
 <header><a href="#inicio" aria-label="Barda, inicio"><img src="pedir/img/logo-chico.webp" alt="Barda" width="100" height="52"></a>
 <nav aria-label="Secciones"><a href="#menu">Menú</a><a href="#packs">Packs</a><a href="#nosotros">Quiénes somos</a></nav>
@@ -105,7 +117,7 @@ header .btn{min-height:44px;font-size:21px;padding:8px 20px}
 
 <style>
 .nos{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);background:var(--c)}.nos>div:first-child{background:url(img/barda.webp) 40% 80%/cover;min-height:360px}.nos>div:last-child{padding:clamp(48px,7vw,96px) max(16px,calc((100vw - 1160px)/2)) clamp(48px,7vw,96px) clamp(16px,5vw,64px)}.nos h2{color:var(--v);margin-bottom:20px}.nos p{font-size:19px;margin-bottom:16px;max-width:52ch}
-@media(max-width:860px){.nos{grid-template-columns:1fr}.nos>div:first-child{min-height:260px}}
+@media(max-width:860px){.nos{grid-template-columns:1fr}.nos>div:first-child{background-image:url(img/barda-m.webp);min-height:260px}}
 footer{background:var(--v);color:var(--c);display:grid;grid-template-columns:1fr auto;gap:32px;align-items:center}footer h2{margin-bottom:22px}footer .l{display:flex;flex-wrap:wrap;gap:12px 28px;margin-top:24px;font-weight:700;font-size:19px}footer .l a{display:flex;align-items:center;gap:10px;min-height:44px;text-decoration:none}footer .l img{width:28px;height:28px}footer .q{background:#fff;padding:10px;color:var(--t);text-align:center;font-weight:700;font-size:15px}footer small{grid-column:1/-1;font-size:15px}
 @media(max-width:760px){footer{grid-template-columns:1fr}footer .q{display:none}}
 </style>
@@ -118,11 +130,13 @@ footer{background:var(--v);color:var(--c);display:grid;grid-template-columns:1fr
 <p style="font-weight:700">Nosotros cocinamos. Vos abrís, comés y seguís.</p></div></section>
 </main>
 <footer class="b"><div><h2>¿Qué comés mañana?</h2><a class="btn" href="https://barda.neuzeker.com/pedir/">Hacer mi pedido</a><div class="l"><a href="https://wa.me/5492994198528"><img src="img/whatsapp.png" alt="WhatsApp">299 419-8528</a><a href="https://www.instagram.com/bardacomidadefondo"><img src="img/instagram.svg" alt="Instagram">@bardacomidadefondo</a></div></div>
-<div class="q"><img src="pedir/img/qr-whatsapp.svg" alt="QR para escribirle a Barda por WhatsApp" width="170" height="170">Escaneá y escribinos</div><small>Barda, comida de fondo. Hecho en Neuquén. Barda es parte de <a href="https://neuzeker.com" style="font-weight:700">neuzeker.com</a></small></footer>
+<div class="q"><img src="pedir/img/qr-whatsapp.svg" loading="lazy" alt="QR para escribirle a Barda por WhatsApp" width="170" height="170">Escaneá y escribinos</div><small>Barda, comida de fondo. Hecho en Neuquén. Barda es parte de <a href="https://neuzeker.com" style="font-weight:700">neuzeker.com</a></small></footer>
 <script>
 {
 const SB='https://wyumpaadaahgvdoltqfi.supabase.co/rest/v1/rpc/',KEY='sb_publishable_USxHAWAFogmp83T2mFQR5A_1CeY_Yum';
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),plata=n=>'$'+Number(n).toLocaleString('es-AR');
+/* Visitas: solo suma uno al total del día. Sin cookies ni datos de la persona. */
+if(location.hostname==='barda.neuzeker.com'&&!navigator.webdriver)fetch(SB+'barda_visita',{method:'POST',keepalive:true,headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({p_pagina:'inicio'})}).catch(()=>{});
 /* Solo en los dispositivos con sesión del equipo */
 try{const x=localStorage.getItem('barda-ses');if(x&&x!=='null')$('#equipo').hidden=false}catch(e){}
 const hoy=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Argentina/Buenos_Aires'}).format(new Date()),dow=new Date(hoy+'T12:00:00').getDay();

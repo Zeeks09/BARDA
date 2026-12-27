@@ -7,6 +7,9 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#014D3D">
 <title>Barda · Comandas</title>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="192x192" href="/img/icono-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <style>/* Leaflet 1.9.4 (BSD-2) */
 /* required styles */
 
@@ -1067,7 +1070,8 @@ async function loadNum(){
     (o.items||[]).forEach(i=>{const c=+i.cant||0;un+=c;D.u+=c;prod[i.prod]=prod[i.prod]||{c:0,v:0};prod[i.prod].c+=c;prod[i.prod].v+=(+i.peso||c)*(+i.precio||PR(i.prod,o.fecha));
       if(i.prod==='Plato de fondo'){pl+=c;const k=(i.op||'Sin detalle').trim().toLowerCase();op[k]=(op[k]||0)+c}else if(i.prod.startsWith('Bowl'))bw+=c;else so+=c})});
   const dias=Object.keys(dia).length;let km=0;try{(await rpc('barda_recorridos_rango',{p_desde:a,p_hasta:h})||[]).forEach(x=>km+=+x.km)}catch(e){}
-  $('#nk').innerHTML=[['Pedidos',R.length],['Unidades',un],['Platos de fondo',pl],['Bowls',bw],['Sorrentinos',so],['Vendido',money(ven),1],['Ticket promedio',money(R.length?ven/R.length:0)],['Promedio por día',dias?Math.round(un/dias)+' u.':'0'],['Falta cobrar',money(deb)],['Km recorridos',km.toFixed(1).replace('.',',')+' km']].map(([x,y,c])=>`<div class="kpi ${c?'acc':''}"><span>${x}</span><b>${y}</b></div>`).join('');
+  const vis={};try{(await rpc('barda_visitas_rango',{p_desde:a,p_hasta:h})||[]).forEach(x=>vis[x.pagina]=+x.cant)}catch(e){}
+  $('#nk').innerHTML=[['Pedidos',R.length],['Unidades',un],['Platos de fondo',pl],['Bowls',bw],['Sorrentinos',so],['Vendido',money(ven),1],['Ticket promedio',money(R.length?ven/R.length:0)],['Promedio por día',dias?Math.round(un/dias)+' u.':'0'],['Falta cobrar',money(deb)],['Km recorridos',km.toFixed(1).replace('.',',')+' km'],['Visitas a la web',vis.inicio||0],['Visitas a Pedir',vis.pedir||0]].map(([x,y,c])=>`<div class="kpi ${c?'acc':''}"><span>${x}</span><b>${y}</b></div>`).join('');
   $('#ndia').innerHTML=bars(Object.keys(dia).sort().map(f=>[dmy(f).slice(0,5),dia[f].u,`${dia[f].p} pedido${dia[f].p>1?"s":""} · ${money(dia[f].v)}`]),v=>v+' u.');
   $('#nprod').innerHTML=bars(Object.entries(prod).sort((x,y)=>y[1].c-x[1].c).map(([k,o])=>[k,o.c,money(o.v)]),v=>v,'g');
   $('#nop').innerHTML=bars(Object.entries(op).sort((x,y)=>y[1]-x[1]).slice(0,12).map(([k,v])=>[k.charAt(0).toUpperCase()+k.slice(1),v]),v=>v);
