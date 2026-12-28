@@ -870,23 +870,23 @@ input,select,textarea{width:100%;min-height:44px;border:2px solid var(--line);bo
 <h2>TURNO Y PAGO</h2><div class="card" id="ntp"></div>
 </section>
 <section id="v-caja" class="view">
-<div class="note" style="color:#cfe0d8;margin-bottom:10px">Quién tiene la plata de Barda. Cada pedido cobrado suma a quien lo cobró, cada gasto resta a quien lo pagó, y las transferencias entre ustedes pasan la plata de uno a otro.</div>
+<div class="note" style="color:#cfe0d8;margin-bottom:10px">Cada pedido cobrado suma a la caja y cada gasto resta a quien lo pagó. Si un socio paga de su bolsillo, queda anotado que Barda se lo debe. Para devolverle o repartir ganancias, usá “Pasar plata”.</div>
 <div id="ctot"></div>
 <div id="cres"></div>
-<div class="big" style="flex-direction:column;gap:8px"><button class="add" id="cnew" style="width:100%">+ TRANSFERENCIA ENTRE SOCIOS</button><button class="add" id="carq" style="width:100%;background:var(--cr);color:var(--g)">🧮 CONTAR LA CAJA</button></div>
+<div class="big" style="flex-direction:column;gap:8px"><button class="add" id="cnew" style="width:100%">+ PASAR PLATA</button><button class="add" id="carq" style="width:100%;background:var(--cr);color:var(--g)">🧮 CONTAR LA CAJA</button></div>
 <h2>BALANCE DÍA POR DÍA</h2><div id="cdia"></div>
-<h2>MOVIMIENTOS ENTRE SOCIOS</h2><div id="clist2"></div>
+<h2>PLATA QUE PASÓ DE UNO A OTRO</h2><div id="clist2"></div>
 </section>
 <dialog id="darq"><form id="farq"><h2>CONTAR LA CAJA</h2>
 <div class="note" style="margin-bottom:8px">Anotá cuánta plata de Barda tenés en la mano hoy (efectivo + lo que tenés en cuentas). La app lo compara con lo que dicen los números.</div>
-<div class="two"><div><label for="afe">Fecha</label><input type="date" id="afe" required></div><div><label for="aso">Quién</label><select id="aso"><option>Ezequiel</option><option>Richard</option></select></div></div>
+<div class="two"><div><label for="afe">Fecha</label><input type="date" id="afe" required></div><div><label for="aso">Quién</label><select id="aso"><option>Caja de Barda</option><option>Ezequiel</option><option>Richard</option></select></div></div>
 <label for="amo">Monto que tiene</label><input id="amo" type="number" inputmode="numeric" required min="0">
 <label for="ano">Nota</label><input id="ano" placeholder="Ej.: efectivo + Lemon">
 <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button type="button" class="ghost" id="acan">Cancelar</button><button class="add" id="aok">GUARDAR</button></div>
 </form></dialog>
 <dialog id="dcaja"><form id="fcaja"><h2 id="ctit">TRANSFERENCIA ENTRE SOCIOS</h2>
 <div class="two"><div><label for="cfe">Fecha</label><input type="date" id="cfe" required></div><div><label for="cmo">Monto</label><input id="cmo" type="number" inputmode="numeric" required min="1"></div></div>
-<div class="two"><div><label for="cde">Pasó</label><select id="cde"><option>Richard</option><option>Ezequiel</option></select></div><div><label for="ca">A</label><input id="ca" readonly></div></div>
+<div class="two"><div><label for="cde">Pasó</label><select id="cde"><option>Caja de Barda</option><option>Richard</option><option>Ezequiel</option></select></div><div><label for="ca">A</label><select id="ca"><option>Ezequiel</option><option>Richard</option><option>Caja de Barda</option></select></div></div>
 <label for="cdt">Detalle</label><input id="cdt" placeholder="Ej.: neto del lunes 14">
 <label for="cfo">Comprobante (opcional)</label><input type="file" id="cfo" accept="image/*,application/pdf"><div class="note" id="cfoi"></div>
 <div class="row" style="justify-content:space-between;margin-top:14px"><button type="button" class="ghost" id="cdel" style="color:#b3261e">Borrar</button><span style="display:flex;gap:8px"><button type="button" class="ghost" id="ccan">Cancelar</button><button class="add" id="cok">GUARDAR</button></span></div>
@@ -1225,7 +1225,7 @@ async function loadGas(){const a=$('#gd').value,h=$('#gh').value;if(!a||!h)retur
   $('#provs').innerHTML=[...new Set(gastos.map(g=>g.proveedor).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('');
   $('#glist').innerHTML=gastos.length?gastos.map(g=>`<article class="card" data-g="${esc(g.id)}"><div class="ch"><div class="who"><b>${esc(g.sub)} <small style="display:inline;color:var(--mut)">· ${esc(g.categoria)}</small></b><small>${dmy(g.fecha)} · ${esc(g.quien)}${g.proveedor?' · '+esc(g.proveedor):''}</small>${+g.cant?`<small style="color:var(--ink);font-weight:700">${esc(cantTxt(+g.cant,g.unidad))} · ${esc(porUni(+g.monto,+g.cant,g.unidad))}</small>`:''}${g.detalle?`<small>${esc(g.detalle)}</small>`:''}</div><div class="tot">${money(g.monto)}</div></div>
 <div class="row" style="justify-content:flex-end">${g.tiene_foto?'<button class="mini" data-a="ver" style="color:var(--g);font-weight:800">Ver ticket</button>':'<span class="note">Sin ticket</span>'}<button class="mini" data-a="edit">Editar</button><button class="mini" data-a="del">Borrar</button></div></article>`).join(''):'<div class="empty">No hay gastos cargados en este período.</div>'}
-function gOpen(g){gEdit=g?g.id:null;gFoto=undefined;$('#gtit').textContent=g?'EDITAR GASTO':'CARGAR GASTO';$('#gfe').value=g?.fecha||today();$('#gqu').value=g?.quien||ls.get('barda-quien')||'Ezequiel';
+function gOpen(g){gEdit=g?g.id:null;gFoto=undefined;$('#gtit').textContent=g?'EDITAR GASTO':'CARGAR GASTO';$('#gfe').value=g?.fecha||today();$('#gqu').value=g?.quien||ls.get('barda-quien')||'Caja de Barda';
   $('#gca').value=g?.categoria||'Verduras';fillSub(g?.sub);$('#gmo').value=g?.monto??'';$('#gcn').value=+g?.cant?String(+g.cant).replace('.',','):'';$('#gun').value=g?.unidad||uniDe($('#gca').value,$('#gsu').value);gCuenta();$('#gde').value=g?.detalle||'';$('#gpr').value=g?.proveedor||'';$('#gfo').value='';$('#gfoi').textContent=g?.tiene_foto?'Ya tiene ticket. Si subís otro, lo reemplaza.':'';$('#dgas').showModal()}
 $('#gnew').onclick=()=>gOpen();$('#gno').onclick=()=>$('#dgas').close();
 function shrink(file){return new Promise((ok,no)=>{if(file.type==='application/pdf'){if(file.size>1.5e6)return no(new Error('pdf'));const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(file);return}
@@ -1390,18 +1390,22 @@ async function chkWeb(){
 let cMovs=[],cEdit=null,cFoto=undefined;
 async function loadCaja(){await loadDiario();
   $('#cres').innerHTML='<div class="empty">Cargando…</div>';
-  try{const [R,M]=await Promise.all([rpc('barda_caja_resumen',{}),rpc('barda_caja_listar',{p_desde:'2026-01-01',p_hasta:'2099-12-31'})]);cMovs=M||[];const ap=r=>cMovs.filter(m=>m.de==='Aporte'&&m.a===r.socio).reduce((a,m)=>a+ +m.monto,0);
-    $('#cres').innerHTML=(R||[]).map(r=>`<div class="card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font:900 24px 'Barlow Condensed',sans-serif;text-transform:uppercase">${esc(r.socio)}</b><b style="font:900 30px 'Barlow Condensed',sans-serif;color:${+r.saldo<0?'#b3261e':'var(--g)'}">${money(r.saldo)}</b></div>
-      <div class="note">tiene en mano</div>
-      ${arqTxt(r)}<div style="display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin-top:8px;font-size:14px"><span>Cobró de pedidos</span><b>+ ${money(r.cobrado)}</b><span>Pagó gastos</span><b>− ${money(r.gastos)}</b><span>Le pasó al socio</span><b>− ${money(r.enviado)}</b>${ap(r)?`<span>Aportó de su bolsillo</span><b>+ ${money(ap(r))}</b>`:''}<span>Recibió del socio</span><b>+ ${money(r.recibido-ap(r))}</b></div></div>`).join('');
+  try{const [E,M]=await Promise.all([rpc('barda_caja_estado',{}),rpc('barda_caja_listar',{p_desde:'2026-01-01',p_hasta:'2099-12-31'})]);cMovs=M||[];
+    const T="font:900 24px 'Barlow Condensed',sans-serif;text-transform:uppercase",N="font:900 30px 'Barlow Condensed',sans-serif",sg=n=>(n<0?'−':'')+money(Math.abs(n)),ln=(t,v,g)=>+v?`<span>${t}</span><b>${g} ${money(v)}</b>`:'';
+    const K=E.cuentas[0],G=+E.ganancia,des=dmy(E.fecha).slice(0,5);
+    $('#ctot').innerHTML=`<div class="card" style="margin-bottom:10px;background:var(--or);color:var(--dk)"><div style="${T}">Caja de Barda</div><div style="font:900 40px/1 'Barlow Condensed',sans-serif">${sg(+K.saldo)}</div>
+      <div style="display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin-top:10px;font-size:15px"><span>Había al empezar el ${des}</span><b>${money(K.inicial)}</b><span>Entró de ventas</span><b>+ ${money(K.cobrado)}</b><span>Salió en gastos</span><b>− ${money(K.gastos)}</b>${ln('Volvió a la caja',K.recibido,'+')}${ln('Pasó a los socios',K.enviado,'−')}</div>${arqTxt({socio:'Caja de Barda',saldo:K.saldo},E.fecha)}</div>
+      <div class="card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:0 8px;flex-wrap:wrap"><b style="${T}">Ganancia desde el ${des}</b><b style="${N};color:${G<0?'#b3261e':'var(--g)'}">${sg(G)}</b></div><div class="note">Ventas cobradas ${money(E.entro)} menos todos los gastos ${money(E.salio)}. Al 50 y 50: ${sg(G/2)} cada uno.</div></div>`;
+    $('#cres').innerHTML=E.cuentas.slice(1).map(r=>`<div class="card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="${T}">${esc(r.quien)}</b><b style="${N}">${money(Math.abs(r.saldo))}</b></div>
+      <div class="note">${+r.saldo<0?'Barda le debe':+r.saldo>0?'tiene plata de Barda':'está en cero'}</div>${arqTxt({socio:r.quien,saldo:r.saldo},E.fecha)}<div style="display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin-top:8px;font-size:14px">${ln('Cobró de pedidos',r.cobrado,'+')}${ln('Recibió',r.recibido,'+')}${ln('Pagó gastos de su bolsillo',r.gastos,'−')}${ln('Pasó',r.enviado,'−')}</div></div>`).join('');
     $('#clist2').innerHTML=cMovs.length?cMovs.map(m=>`<div class="card" style="margin-bottom:8px;cursor:pointer" data-id="${m.id}"><div style="display:flex;justify-content:space-between;gap:8px"><b>${m.de==='Aporte'?'Aporte de '+esc(m.a):esc(m.de)+' → '+esc(m.a)}</b><b>${money(m.monto)}</b></div><div class="note">${dmy(m.fecha)}${m.detalle?' · '+esc(m.detalle):''}${m.tiene_foto?' · 📎 comprobante':''}</div></div>`).join(''):'<div class="empty">Todavía no hay transferencias registradas.</div>';
     document.querySelectorAll('#clist2 [data-id]').forEach(c=>c.onclick=()=>{const m=cMovs.find(m=>m.id===c.dataset.id);if(m.de!=='Aporte')abrirCaja(m)});
   }catch(e){$('#cres').innerHTML='<div class="empty">No se pudo cargar la caja.</div>'}
 }
-const cSync=()=>{$('#ca').value=$('#cde').value==='Richard'?'Ezequiel':'Richard'};
-$('#cde').onchange=cSync;
-function abrirCaja(m){cEdit=m||null;cFoto=undefined;$('#ctit').textContent=m?'EDITAR TRANSFERENCIA':'TRANSFERENCIA ENTRE SOCIOS';
-  $('#cfe').value=m?String(m.fecha).slice(0,10):iso(new Date());$('#cmo').value=m?+m.monto:'';$('#cde').value=m?m.de:'Richard';cSync();$('#cdt').value=m?.detalle||'';$('#cfo').value='';
+const cSync=()=>{if($('#ca').value===$('#cde').value)$('#ca').value=$('#cde').value==='Ezequiel'?'Caja de Barda':'Ezequiel'};
+$('#cde').onchange=cSync;$('#ca').onchange=()=>{if($('#ca').value===$('#cde').value)$('#cde').value=$('#ca').value==='Caja de Barda'?'Ezequiel':'Caja de Barda'};
+function abrirCaja(m){cEdit=m||null;cFoto=undefined;$('#ctit').textContent=m?'EDITAR MOVIMIENTO':'PASAR PLATA';
+  $('#cfe').value=m?String(m.fecha).slice(0,10):iso(new Date());$('#cmo').value=m?+m.monto:'';$('#cde').value=m?m.de:'Caja de Barda';$('#ca').value=m?m.a:'Ezequiel';$('#cdt').value=m?.detalle||'';$('#cfo').value='';
   $('#cfoi').innerHTML=m?.tiene_foto?'<a href="#" id="cver">Ver comprobante</a>':'';$('#cdel').hidden=!m;$('#dcaja').showModal();
   const v=$('#cver');if(v)v.onclick=async e=>{e.preventDefault();try{const f=await rpc('barda_caja_foto',{p_id:m.id});const w=window.open();w.document.write(f.startsWith('data:application/pdf')?`<iframe src="${f}" style="border:0;width:100%;height:100vh"></iframe>`:`<img src="${f}" style="max-width:100%">`)}catch(_){setStatus('No se pudo abrir el comprobante.')}}}
 $('#cnew').onclick=()=>abrirCaja(null);
@@ -1415,12 +1419,10 @@ $('#cdel').onclick=async()=>{if(!cEdit||!confirm('¿Borrar esta transferencia?')
 let cDias=[];
 const DIAN=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
 function ultArq(socio){for(const d of cDias)for(const a of [...d.arqueos].reverse())if(a.socio===socio)return{...a,fecha:d.fecha};return null}
-function arqTxt(r){const a=ultArq(r.socio);if(!a)return '';const dif=+a.monto-(+r.saldo);
-  return `<div class="note" style="margin-top:6px;padding:8px 10px;border-radius:10px;background:${Math.abs(dif)<1000?'#e3f1e8':'#fde3d2'}">Contó ${money(a.monto)} el ${dmy(String(a.fecha).slice(0,10))}${a.nota?' ('+esc(a.nota)+')':''}. ${Math.abs(dif)<1000?'Coincide con los números ✓':'Diferencia con los números: <b>'+(dif>0?'+':'−')+money(Math.abs(dif))+'</b>. Falta cargar algún cobro, gasto o transferencia.'}</div>`}
+function arqTxt(r,ini){const a=ultArq(r.socio);if(!a||String(a.fecha).slice(0,10)<ini)return '';const dif=+a.monto-(+r.saldo);
+  return `<div class="note" style="margin-top:6px;padding:8px 10px;border-radius:10px;color:#101412;background:${Math.abs(dif)<1000?'#e3f1e8':'#fde3d2'}">Contó ${money(a.monto)} el ${dmy(String(a.fecha).slice(0,10))}${a.nota?' ('+esc(a.nota)+')':''}. ${Math.abs(dif)<1000?'Coincide con los números ✓':'Diferencia con los números: <b>'+(dif>0?'+':'−')+money(Math.abs(dif))+'</b>. Falta cargar algún cobro, gasto o transferencia.'}</div>`}
 async function loadDiario(){
   try{cDias=await rpc('barda_caja_diario',{})||[]}catch(e){$('#cdia').innerHTML='<div class="empty">No se pudo cargar el balance.</div>';return}
-  const tot=cDias.length?+cDias[0].acumulado:0;
-  $('#ctot').innerHTML=`<div class="card" style="margin-bottom:10px;background:var(--or);color:#fff"><div style="font:900 18px 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.5px">Plata total de Barda</div><div style="font:900 40px/1 'Barlow Condensed',sans-serif">${money(tot)}</div><div style="font-size:13px;opacity:.9">Todo lo cobrado menos todos los gastos${cDias.length?', desde el '+dmy(String(cDias[cDias.length-1].fecha).slice(0,10)):''}.</div></div>`;
   $('#cdia').innerHTML=cDias.length?cDias.map(d=>{const f=String(d.fecha).slice(0,10),x=new Date(f+'T12:00');
     return `<details class="card" style="margin-bottom:8px"><summary style="cursor:pointer;list-style:none"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b style="font:900 20px 'Barlow Condensed',sans-serif">${DIAN[x.getDay()]} ${dmy(f)}</b><b style="color:${+d.neto<0?'#b3261e':'var(--g)'}">${+d.neto<0?'−':'+'}${money(Math.abs(d.neto))}</b></div>
       <div class="note">${d.pedidos?d.pedidos+(d.pedidos>1?' pedidos':' pedido')+' · ':''}Ventas ${money(d.ventas)} · Gastos ${money(d.gastos)} · Acumulado <b>${money(d.acumulado)}</b>${d.movs.length?' · ↔ '+d.movs.length:''}${d.arqueos.length?' · 🧮':''}</div></summary>
