@@ -1390,12 +1390,12 @@ async function chkWeb(){
 let cMovs=[],cEdit=null,cFoto=undefined;
 async function loadCaja(){await loadDiario();
   $('#cres').innerHTML='<div class="empty">Cargando…</div>';
-  try{const [R,M]=await Promise.all([rpc('barda_caja_resumen',{}),rpc('barda_caja_listar',{p_desde:'2026-01-01',p_hasta:'2099-12-31'})]);cMovs=M||[];
+  try{const [R,M]=await Promise.all([rpc('barda_caja_resumen',{}),rpc('barda_caja_listar',{p_desde:'2026-01-01',p_hasta:'2099-12-31'})]);cMovs=M||[];const ap=r=>cMovs.filter(m=>m.de==='Aporte'&&m.a===r.socio).reduce((a,m)=>a+ +m.monto,0);
     $('#cres').innerHTML=(R||[]).map(r=>`<div class="card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font:900 24px 'Barlow Condensed',sans-serif;text-transform:uppercase">${esc(r.socio)}</b><b style="font:900 30px 'Barlow Condensed',sans-serif;color:${+r.saldo<0?'#b3261e':'var(--g)'}">${money(r.saldo)}</b></div>
       <div class="note">tiene en mano</div>
-      ${arqTxt(r)}<div style="display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin-top:8px;font-size:14px"><span>Cobró de pedidos</span><b>+ ${money(r.cobrado)}</b><span>Pagó gastos</span><b>− ${money(r.gastos)}</b><span>Le pasó al socio</span><b>− ${money(r.enviado)}</b><span>Recibió del socio</span><b>+ ${money(r.recibido)}</b></div></div>`).join('');
-    $('#clist2').innerHTML=cMovs.length?cMovs.map(m=>`<div class="card" style="margin-bottom:8px;cursor:pointer" data-id="${m.id}"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(m.de)} → ${esc(m.a)}</b><b>${money(m.monto)}</b></div><div class="note">${dmy(m.fecha)}${m.detalle?' · '+esc(m.detalle):''}${m.tiene_foto?' · 📎 comprobante':''}</div></div>`).join(''):'<div class="empty">Todavía no hay transferencias registradas.</div>';
-    document.querySelectorAll('#clist2 [data-id]').forEach(c=>c.onclick=()=>abrirCaja(cMovs.find(m=>m.id===c.dataset.id)));
+      ${arqTxt(r)}<div style="display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin-top:8px;font-size:14px"><span>Cobró de pedidos</span><b>+ ${money(r.cobrado)}</b><span>Pagó gastos</span><b>− ${money(r.gastos)}</b><span>Le pasó al socio</span><b>− ${money(r.enviado)}</b>${ap(r)?`<span>Aportó de su bolsillo</span><b>+ ${money(ap(r))}</b>`:''}<span>Recibió del socio</span><b>+ ${money(r.recibido-ap(r))}</b></div></div>`).join('');
+    $('#clist2').innerHTML=cMovs.length?cMovs.map(m=>`<div class="card" style="margin-bottom:8px;cursor:pointer" data-id="${m.id}"><div style="display:flex;justify-content:space-between;gap:8px"><b>${m.de==='Aporte'?'Aporte de '+esc(m.a):esc(m.de)+' → '+esc(m.a)}</b><b>${money(m.monto)}</b></div><div class="note">${dmy(m.fecha)}${m.detalle?' · '+esc(m.detalle):''}${m.tiene_foto?' · 📎 comprobante':''}</div></div>`).join(''):'<div class="empty">Todavía no hay transferencias registradas.</div>';
+    document.querySelectorAll('#clist2 [data-id]').forEach(c=>c.onclick=()=>{const m=cMovs.find(m=>m.id===c.dataset.id);if(m.de!=='Aporte')abrirCaja(m)});
   }catch(e){$('#cres').innerHTML='<div class="empty">No se pudo cargar la caja.</div>'}
 }
 const cSync=()=>{$('#ca').value=$('#cde').value==='Richard'?'Ezequiel':'Richard'};
@@ -1426,7 +1426,7 @@ async function loadDiario(){
       <div class="note">${d.pedidos?d.pedidos+(d.pedidos>1?' pedidos':' pedido')+' · ':''}Ventas ${money(d.ventas)} · Gastos ${money(d.gastos)} · Acumulado <b>${money(d.acumulado)}</b>${d.movs.length?' · ↔ '+d.movs.length:''}${d.arqueos.length?' · 🧮':''}</div></summary>
       <div style="margin-top:8px;font-size:14px">
       ${d.gastos_det.map(g=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px dotted #ddd"><span>${esc(g.sub&&!/^Otr[ao]$/.test(g.sub)?g.sub:g.cat)}${g.prov?' · '+esc(g.prov):''}<br><span class="note">${+g.cant?esc(cantTxt(+g.cant,g.uni))+' · ':''}${g.det?esc(g.det)+' · ':''}pagó ${esc(g.quien)}${g.foto?' · 📎':''}</span></span><b>−${money(g.monto)}</b></div>`).join('')}
-      ${d.movs.map(m=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px dotted #ddd"><span>↔ ${esc(m.de)} le pasó a ${esc(m.a)}${m.det?'<br><span class="note">'+esc(m.det)+'</span>':''}</span><b>${money(m.monto)}</b></div>`).join('')}
+      ${d.movs.map(m=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px dotted #ddd"><span>↔ ${m.de==='Aporte'?esc(m.a)+' aportó':esc(m.de)+' le pasó a '+esc(m.a)}${m.det?'<br><span class="note">'+esc(m.det)+'</span>':''}</span><b>${money(m.monto)}</b></div>`).join('')}
       ${d.arqueos.map(a=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px dotted #ddd"><span>🧮 ${esc(a.socio)} contó la caja${a.nota?'<br><span class="note">'+esc(a.nota)+'</span>':''}</span><b>${money(a.monto)}</b></div>`).join('')}
       </div></details>`}).join(''):'<div class="empty">Todavía no hay movimientos.</div>';
 }
