@@ -802,12 +802,12 @@ input,select,textarea{width:100%;min-height:44px;border:2px solid var(--line);bo
 <label for="lpass">Contraseña</label>
 <input id="lpass" type="password" autocomplete="current-password" minlength="8">
 <div class="acts"><button class="add" type="submit" id="lbtn">ENTRAR</button></div>
-<button type="button" class="lk" id="lmodo">Es la primera vez: crear mi contraseña</button>
+<button type="button" class="lk" id="lmodo">Crear mi contraseña o me la olvidé</button>
 </details>
 </form></div>
 
 <header class="wrap">
-<div class="top"><h1>BARDA <span>·</span> COMANDAS</h1><button class="mini" id="salir" style="color:#cfe0d8">Salir</button></div>
+<div class="top"><h1>BARDA <span>·</span> COMANDAS</h1><span><button class="mini" id="clave" style="color:#cfe0d8">Mi contraseña</button><button class="mini" id="salir" style="color:#cfe0d8">Salir</button></span></div>
 <div class="ctrl">
 <input type="date" id="fecha" aria-label="Fecha">
 <div class="seg" role="group" aria-label="Turno"><button data-t="Mediodía" aria-pressed="true">Mediodía</button><button data-t="Noche" aria-pressed="false">Noche</button></div>
@@ -952,6 +952,15 @@ input,select,textarea{width:100%;min-height:44px;border:2px solid var(--line);bo
 <p id="mvtxt" style="margin:0 0 6px;font-weight:600"></p>
 <div class="two"><div><label for="mfe">A la fecha</label><input type="date" id="mfe" required></div><div><label for="mtu">Turno</label><select id="mtu"><option>Mediodía</option><option>Noche</option></select></div></div>
 <div class="acts"><button type="button" class="out" id="mno">Cancelar</button><button class="add" type="submit" id="mok">PASAR</button></div>
+</form></dialog>
+<dialog id="dcla"><form id="fcla">
+<h2>MI CONTRASEÑA</h2>
+<p style="margin:0 0 6px;font-weight:600">Con tu mail y esta contraseña entrás desde cualquier dispositivo. Podés seguir usando Google.</p>
+<label for="clm">Mail</label><input id="clm" type="email" autocomplete="username" readonly>
+<label for="cl1">Contraseña nueva</label><input id="cl1" type="password" autocomplete="new-password" minlength="8" required>
+<label for="cl2">Repetila</label><input id="cl2" type="password" autocomplete="new-password" minlength="8" required>
+<div id="cle" role="status" style="min-height:24px;font-weight:700;margin-top:8px"></div>
+<div class="acts"><button type="button" class="out" id="cln">Ahora no</button><button class="add" type="submit" id="clk">GUARDAR</button></div>
 </form></dialog>
 <datalist id="ops"></datalist>
 <script>/* Leaflet 1.9.4 (BSD-2) */
@@ -1227,24 +1236,34 @@ function start(){loadCli();$('#login').style.display='none';clearInterval(poll);
 function logout(msg){clearInterval(poll);if(ses&&!msg)fetch(AUTH+'logout',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+ses.at}}).catch(()=>{});ses=null;ls.set('barda-ses',null);ls.set('barda-pin',null);docs=[];render();$('#login').style.display='flex';$('#lerr').textContent=msg||'';$('#lpass').value=''}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ses)load(true)});
 
-function setModo(m){modo=m;$('#lbtn').textContent=m==='entrar'?'ENTRAR':'CREAR MI CONTRASEÑA';$('#lmodo').textContent=m==='entrar'?'Es la primera vez: crear mi contraseña':'Ya tengo contraseña: entrar';
-  $('#lsub').textContent=m==='entrar'?'Entrá con tu mail.':'Elegí una contraseña de 8 caracteres o más.';$('#lpass').autocomplete=m==='entrar'?'current-password':'new-password';$('#lerr').textContent=''}
+function setModo(m){modo=m;const c=m==='crear';$('#lbtn').textContent=c?'MANDARME EL LINK':'ENTRAR';$('#lmodo').textContent=c?'Ya tengo contraseña: entrar':'Crear mi contraseña o me la olvidé';
+  $('#lsub').textContent=c?'Poné tu mail y te mandamos un link. Abrilo en este dispositivo y elegís la contraseña.':'Entrá con tu mail.';$('#lpass').hidden=c;document.querySelector('label[for=lpass]').hidden=c;$('#lerr').textContent=''}
+const mailSes=()=>{try{return JSON.parse(decodeURIComponent(escape(atob(ses.at.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))))).email||''}catch(e){return ses?.mail||''}};
+function abrirClave(){$('#fcla').reset();$('#clm').value=mailSes();$('#cle').textContent='';$('#clk').disabled=false;$('#cln').textContent='Ahora no';$('#dcla').showModal()}
+$('#clave').onclick=abrirClave;$('#cln').onclick=()=>$('#dcla').close();
+$('#fcla').addEventListener('submit',async e=>{e.preventDefault();const p1=$('#cl1').value;
+  if(p1.length<8){$('#cle').textContent='Tiene que tener 8 caracteres o más.';return}
+  if(p1!==$('#cl2').value){$('#cle').textContent='Las dos contraseñas no coinciden.';return}
+  $('#clk').disabled=true;$('#cle').textContent='Guardando…';
+  try{const x=await fetch(AUTH+'user',{method:'PUT',headers:{apikey:KEY,Authorization:'Bearer '+await token(),'Content-Type':'application/json'},body:JSON.stringify({password:p1})});const j=await x.json().catch(()=>({}));
+    if(!x.ok){const c=(j.error_code||'')+' '+(j.msg||j.message||'');$('#cle').textContent=/same_password/.test(c)?'Esa ya es tu contraseña.':/weak_password/.test(c)?'Es muy fácil de adivinar. Probá con una más larga.':/reauth/.test(c)?'Por seguridad, salí, volvé a entrar con Google y probá de nuevo.':'No se pudo guardar: '+(j.msg||j.message||x.status);$('#clk').disabled=false;return}
+    ls.set('barda-mail',mailSes());$('#cl1').value=$('#cl2').value='';$('#cle').textContent='Listo. Ya podés entrar con tu mail y esta contraseña.';$('#cln').textContent='Cerrar';
+  }catch(err){$('#cle').textContent='No hay conexión. Probá de nuevo.';$('#clk').disabled=false}});
 $('#lgoogle').onclick=()=>{$('#lerr').textContent='Abriendo Google…';location.href=AUTH+'authorize?provider=google&redirect_to='+encodeURIComponent(location.origin+'/')};
 $('#lmodo').onclick=()=>setModo(modo==='entrar'?'crear':'entrar');
 $('#lfrm').addEventListener('submit',async e=>{
-  e.preventDefault();const mail=$('#lmail').value.trim().toLowerCase(),pass=$('#lpass').value;if(!mail||pass.length<8){$('#lerr').textContent='Poné tu mail y una contraseña de 8 caracteres o más.';return}$('#lbtn').disabled=true;$('#lerr').textContent=modo==='entrar'?'Entrando…':'Creando tu cuenta…';
+  e.preventDefault();const mail=$('#lmail').value.trim().toLowerCase(),pass=$('#lpass').value;if(!mail){$('#lerr').textContent='Poné tu mail.';return}if(modo==='entrar'&&pass.length<8){$('#lerr').textContent='Poné tu contraseña (8 caracteres o más).';return}$('#lbtn').disabled=true;$('#lerr').textContent=modo==='entrar'?'Entrando…':'Mandando el link…';
   try{
     if(modo==='crear'){
       const ok=await(await fetch(URL_+'barda_permitido',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({p_email:mail})})).json();
       if(ok!==true){$('#lerr').textContent='Ese mail no tiene acceso a la app de Barda.';return}
-      const j=await auth('signup?redirect_to='+encodeURIComponent(location.origin+'/'),{email:mail,password:pass,data:{app:'barda'}});
-      if(!j.access_token){setModo('entrar');$('#lmail').value=mail;$('#lerr').textContent='Listo. Te llegó un mail para confirmar la cuenta: abrilo, tocá el link y después volvé acá y entrá con tu contraseña.';return}
-      guardarSes(j);
+      await auth('otp?redirect_to='+encodeURIComponent(location.origin+'/'),{email:mail,create_user:true,data:{app:'barda'}});
+      ls.set('barda-mail',mail);$('#lerr').textContent='Listo. Te mandamos un mail con un link: abrilo en este dispositivo (mirá también en spam).';return
     }else{guardarSes(await auth('token?grant_type=password',{email:mail,password:pass}))}
     await rpc('barda_listar',{p_fecha:fecha});ls.set('barda-mail',mail);$('#lerr').textContent='';start()
   }catch(err){
     const m=(err.message||'')+' '+(err.code||'');
-    $('#lerr').textContent=err.pin?'Ese mail no tiene acceso a la app de Barda.':/not confirmed|email_not_confirmed/i.test(m)?'Todavía no confirmaste tu mail. Buscá el mail de confirmación (mirá en spam) y tocá el link.':/already|exists/i.test(m)?'Ese mail ya tiene cuenta: tocá "Ya tengo contraseña: entrar".':/Invalid login|invalid_credentials/i.test(m)?'Mail o contraseña incorrectos.':/password/i.test(m)?'La contraseña tiene que tener al menos 8 caracteres.':/Failed to fetch/i.test(m)?'No hay conexión. Probá de nuevo.':'No se pudo entrar: '+err.message;
+    $('#lerr').textContent=err.pin?'Ese mail no tiene acceso a la app de Barda.':/not confirmed|email_not_confirmed/i.test(m)?'Todavía no confirmaste tu mail. Buscá el mail de confirmación (mirá en spam) y tocá el link.':/already|exists/i.test(m)?'Ese mail ya tiene cuenta: tocá "Ya tengo contraseña: entrar".':/rate_limit|rate limit|security purposes/i.test(m)?'Ya se mandaron varios mails. Esperá un rato o entrá con Google.':/not_authorized|sending/i.test(m)?'No se pudo mandar el mail. Entrá con Google y creá la contraseña desde "Mi contraseña".':/Invalid login|invalid_credentials/i.test(m)?'Mail o contraseña incorrectos. Si nunca creaste una, tocá "Crear mi contraseña o me la olvidé".':/password/i.test(m)?'La contraseña tiene que tener al menos 8 caracteres.':/Failed to fetch/i.test(m)?'No hay conexión. Probá de nuevo.':'No se pudo entrar: '+err.message;
     if(err.pin){ses=null;ls.set('barda-ses',null)}
   }finally{$('#lbtn').disabled=false}
 });
@@ -1543,8 +1562,8 @@ $('#fmv').addEventListener('submit',async e=>{e.preventDefault();const a=$('#mfe
 render();
 ls.set('barda-pin',null);$('#lmail').value=ls.get('barda-mail')||'';try{ses=JSON.parse(ls.get('barda-ses')||'null')}catch(e){ses=null}if(ses)start();
 // vuelta del mail de confirmación
-if(/access_token=/.test(location.hash)){const h=new URLSearchParams(location.hash.slice(1));guardarSes({access_token:h.get('access_token'),refresh_token:h.get('refresh_token'),expires_in:+h.get('expires_in')||3600});history.replaceState(null,'',location.pathname);rpc('barda_listar',{p_fecha:fecha}).then(()=>start()).catch(e=>{if(e.pin){ses=null;ls.set('barda-ses',null);$('#lerr').textContent='Ese Gmail no tiene acceso a la app de Barda.'}else start()})}
-else if(/error_description=/.test(location.hash)){$('#lerr').textContent='Google no dejó entrar: '+decodeURIComponent((location.hash.match(/error_description=([^&]*)/)||[])[1]||'').replace(/\+/g,' ');history.replaceState(null,'',location.pathname)}
+if(/access_token=/.test(location.hash)){const h=new URLSearchParams(location.hash.slice(1)),porMail=/^(magiclink|signup|recovery)$/.test(h.get('type')||'');guardarSes({access_token:h.get('access_token'),refresh_token:h.get('refresh_token'),expires_in:+h.get('expires_in')||3600});history.replaceState(null,'',location.pathname);rpc('barda_listar',{p_fecha:fecha}).then(()=>{start();if(porMail)abrirClave()}).catch(e=>{if(e.pin){ses=null;ls.set('barda-ses',null);$('#lerr').textContent='Ese Gmail no tiene acceso a la app de Barda.'}else start()})}
+else if(/error_description=/.test(location.hash)){$('#lerr').textContent=(/otp_expired|expired/.test(location.hash)?'El link venció o ya se usó. Pedí otro. ':'No se pudo entrar: ')+decodeURIComponent((location.hash.match(/error_description=([^&]*)/)||[])[1]||'').replace(/\+/g,' ');history.replaceState(null,'',location.pathname)}
 }
 </script>
 </body>
