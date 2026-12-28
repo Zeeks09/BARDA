@@ -259,6 +259,8 @@ function renderModos(){if(!ESP.length){$('#modos').innerHTML='';return}
 function renderAviso(){
   if(modo!=='dia'){$('#aviso').innerHTML='';return}
   const a=arAhora(),dw=dOf(a.fecha).getDay(),hoyAbierto=dias.some(d=>d.fecha===a.fecha);
+  /* Pausa de Año Nuevo: se apaga sola al cargar el menú nuevo o el 4/1 */
+  if(!dias.length&&a.fecha>='2026-12-29'&&a.fecha<'2027-01-04'){$('#aviso').innerHTML=waBox('El menú del día vuelve el lunes 4/1','Paramos unos días por Año Nuevo. El domingo 3/1 publicamos el menú de la primera semana. ¡Feliz año!','');return}
   $('#aviso').innerHTML=(dw>=1&&dw<=5&&a.hora>=10&&!hoyAbierto)?waBox('Los pedidos de hoy cerraron a las 10 h','¿Te quedaste sin pedir? Escribinos por WhatsApp y vemos si llegamos. Igual podés dejar tu pedido para otro día acá abajo.','¡Hola Barda! Quería saber si todavía puedo pedir para hoy.'):'';
 }
 function combosDe(p){const G=(p.grupos||[]).filter(g=>g.ops&&g.ops.length);let out=[[]];G.forEach(g=>{const n=[];out.forEach(c=>g.ops.forEach(o=>n.push([...c,o])));out=n});return out}

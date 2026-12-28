@@ -67,6 +67,7 @@ header .btn{min-height:44px;font-size:21px;padding:8px 20px}
 <header><a href="#inicio" aria-label="Barda, inicio"><img src="pedir/img/logo-chico.webp" alt="Barda" width="100" height="52"></a>
 <nav aria-label="Secciones"><a href="#menu">Menú</a><a href="#packs">Packs</a><a href="#opiniones">Opiniones</a><a href="#nosotros">Quiénes somos</a></nav>
 <a class="mp" href="/suscripcion/">Mi plan</a><a class="btn" href="https://barda.neuzeker.com/pedir/">Pedir</a></header>
+<p id="pausa" hidden style="background:var(--ce);color:var(--t);padding:12px 16px;text-align:center;font-weight:700"></p>
 <a id="equipo" href="/comandas/" hidden style="background:var(--t);color:var(--c);padding:12px 16px;text-align:center;font-weight:700;">Abrir la app de comandas</a>
 <main id="inicio">
 <section class="hero"><div><h1>Entrená tranquilo. Nosotros cocinamos.</h1>
@@ -149,6 +150,8 @@ if(location.hostname==='barda.neuzeker.com'&&!navigator.webdriver)fetch(SB+'bard
 /* Solo en los dispositivos con sesión del equipo */
 try{const x=localStorage.getItem('barda-ses');if(x&&x!=='null')$('#equipo').hidden=false}catch(e){}
 const hoy=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Argentina/Buenos_Aires'}).format(new Date()),dow=new Date(hoy+'T12:00:00').getDay();
+/* Pausa de Año Nuevo: se apaga sola el 4/1 */
+if(hoy<'2027-01-04'){$('#pausa').textContent=hoy<='2026-12-29'?'El martes 29/12 es el último menú del año. Volvemos el lunes 4/1.':'Paramos por Año Nuevo. Volvemos el lunes 4/1. ¡Feliz año!';$('#pausa').hidden=false}
 const B=[['Lunes','Neuquén','neuquen','Arroz, lentejas, huevo, remolacha, zanahoria, tomate, rúcula y palta.','Ñire','740',1],['Martes','Limay','limay','Garbanzos, huevo, zanahoria, tomate cherry, pepino, choclo y lechuga.','Maitén','720',1],['Miércoles','Confluencia','confluencia','Arroz, atún, huevo, remolacha, zanahoria, tomate, rúcula y palta.','Maitén','720',0],['Jueves','Aluminé','alumine','Garbanzos, huevo, zanahoria, tomate, lechuga y palta.','Pehuén','850',1],['Viernes','Pulmarí','pulmari','Arroz, lentejas, batata asada, huevo, remolacha, zanahoria, tomate, rúcula y palta.','Ñire','750',1]];
 $('#bowls').innerHTML=B.map((b,i)=>`<article class="${dow===i+1?'hoy':''}"><div><span class="d">${b[0]}${dow===i+1?', hoy':''}</span><h3>${b[1]}</h3><p>${b[3]} Salsa ${b[4]}.</p>${b[6]?'<small>Vegetariano</small>':''}</div></article>`).join('');
 fetch(SB+'barda_menu_web',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:'{}'}).then(r=>r.ok?r.json():[]).then(d=>{
