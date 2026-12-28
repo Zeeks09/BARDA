@@ -899,8 +899,10 @@ input,select,textarea{width:100%;min-height:44px;border:2px solid var(--line);bo
 <dialog id="dgas"><form id="fgas"><h2 id="gtit">CARGAR GASTO</h2>
 <div class="two"><div><label for="gfe">Fecha</label><input type="date" id="gfe" required></div><div><label for="gqu">Quién pagó</label><select id="gqu"><option>Ezequiel</option><option>Richard</option><option>Caja de Barda</option></select></div></div>
 <div class="two"><div><label for="gca">Categoría</label><select id="gca"></select></div><div><label for="gsu">Qué</label><select id="gsu"></select></div></div>
-<label for="gmo">Monto ($)</label><input id="gmo" type="number" min="0" inputmode="numeric" required>
-<div class="two"><div><label for="gde">Detalle</label><input id="gde" placeholder="Ej.: 3 kg, 2 cajas de 50"></div><div><label for="gpr">Dónde</label><input id="gpr" list="provs" placeholder="Ej.: La Anónima"></div></div>
+<label for="gmo">Monto ($)</label><input id="gmo" type="number" min="0" step="any" inputmode="decimal" required>
+<div class="two"><div><label for="gcn">Cantidad (opcional)</label><input id="gcn" inputmode="decimal" autocomplete="off" placeholder="Ej.: 15 o 2,744" aria-describedby="gcu"></div><div><label for="gun">Unidad</label><select id="gun"><option value="kg">Kilos</option><option value="g">Gramos</option><option value="l">Litros</option><option value="un">Unidades</option><option value="atados">Atados</option><option value="paquetes">Paquetes</option></select></div></div>
+<div class="note" id="gcu" role="status"></div>
+<div class="two"><div><label for="gde">Detalle</label><input id="gde" placeholder="Ej.: para Año Nuevo"></div><div><label for="gpr">Dónde</label><input id="gpr" list="provs" placeholder="Ej.: La Anónima"></div></div>
 <datalist id="provs"></datalist>
 <label for="gfo">Foto o PDF del ticket</label><input id="gfo" type="file" accept="image/*,application/pdf">
 <div class="note" id="gfoi"></div>
@@ -1158,9 +1160,20 @@ const CATS={'Carne':['Carne vacuna','Carne picada','Otra'],'Pollo':['Pechuga','P
  'Gráfica':['Stickers','Packaging impreso','Otro'],'Vehículo':['Nafta','Seguro','Patente','Service','Cubiertas','Lavado','Otro'],
  'Utensilios de cocina':['Cuchillos','Sartenes y wok','Ollas','Tablas','Frascos y recipientes','Otro'],'Cocina y servicios':['Gas','Luz','Agua','Limpieza','Alquiler','Otro'],'Otros':['Comisiones de cobro','Publicidad','Monotributo','Otro']};
 let gastos=[],gEdit=null,gFoto=undefined;
+// Cantidad del ticket: "2,744" y "2.744" valen lo mismo en kilos; en gramos, "1.500" son mil quinientos.
+const leeCant=(t,u)=>{t=String(t).trim().replace(/\s/g,'');if(!t)return null;if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');else if(u!=='kg'&&u!=='l'&&/^\d{1,3}(\.\d{3})+$/.test(t))t=t.replace(/\./g,'');return /^\d+(\.\d+)?$/.test(t)&&+t>0&&+t<100000?+t:NaN};
+const num3=n=>(+n).toLocaleString('es-AR',{maximumFractionDigits:3});
+const UNI={kg:['kg','kilo'],g:['g','kilo'],l:['l','litro'],un:['un.','unidad'],atados:['atados','atado'],paquetes:['paquetes','paquete']};
+const cantTxt=(c,u)=>c?num3(c)+' '+(+c===1&&(u==='atados'||u==='paquetes')?UNI[u][1]:(UNI[u]||[u])[0]):'';
+const base=(c,u)=>u==='g'?[c/1000,'kg']:[+c,u];
+const porUni=(m,c,u)=>{const [q]=base(c,u);return q?money(Math.round(m/q))+' por '+(UNI[u]||[u,u])[1]:''};
+const uniDe=(c,x)=>x==='Nafta'?'l':['Carne','Pollo','Verduras','Legumbres y granos'].includes(c)?(x==='Rúcula'?'atados':'kg'):['Packaging','Gráfica','Utensilios de cocina'].includes(c)||x==='Huevos'?'un':'kg';
+function gCuenta(){const u=$('#gun').value,c=leeCant($('#gcn').value,u),m=+$('#gmo').value||0;$('#gcu').textContent=c===null?'':Number.isNaN(c)?'Escribí solo el número, por ejemplo 15 o 2,744.':m?cantTxt(c,u)+': '+porUni(m,c,u):cantTxt(c,u)}
 $('#gca').innerHTML=Object.keys(CATS).map(c=>`<option>${esc(c)}</option>`).join('');
 const fillSub=v=>{$('#gsu').innerHTML=CATS[$('#gca').value].map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('')};
-$('#gca').onchange=()=>fillSub();
+$('#gca').onchange=()=>{fillSub();if(!$('#gcn').value)$('#gun').value=uniDe($('#gca').value,$('#gsu').value);gCuenta()};
+$('#gsu').onchange=()=>{if(!$('#gcn').value)$('#gun').value=uniDe($('#gca').value,$('#gsu').value);gCuenta()};
+['#gcn','#gun','#gmo'].forEach(x=>$(x).addEventListener('input',gCuenta));
 function gPer(k){const d=new Date();let a=new Date(d);if(k==='sem')a.setDate(d.getDate()-((d.getDay()+6)%7));else if(k==='mes')a=new Date(d.getFullYear(),d.getMonth(),1);else if(k==='todo')a=new Date(2026,10,1);
   $('#gd').value=iso(a);$('#gh').value=iso(d);document.querySelectorAll('#gper button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===k));loadGas()}
 document.querySelectorAll('#gper button').forEach(b=>b.onclick=()=>gPer(b.dataset.p));
@@ -1169,24 +1182,25 @@ async function loadGas(){const a=$('#gd').value,h=$('#gh').value;if(!a||!h)retur
   let R=[],K=[];try{[gastos,R,K]=await Promise.all([rpc('barda_gastos_rango',{p_desde:a,p_hasta:h}),rpc('barda_rango',{p_desde:a,p_hasta:h}),rpc('barda_recorridos_rango',{p_desde:a,p_hasta:h})]);gastos=gastos||[]}catch(e){$('#gk').innerHTML='<div class="note" style="color:#cfe0d8">No se pudieron cargar los gastos.</div>';return}
   const ven=(R||[]).reduce((x,o)=>x+(+o.total||0),0),km=(K||[]).reduce((x,r)=>x+(+r.km||0),0);
   const naftaEst=km*(+$('#lts').value||0)/100*(+$('#pls').value||0);
-  const cat={},sub={};let tot=0;gastos.forEach(g=>{const m=+g.monto||0;tot+=m;cat[g.categoria]=(cat[g.categoria]||0)+m;const k=g.categoria+' · '+g.sub;sub[k]=(sub[k]||0)+m});
+  const cat={},sub={},qs={};let tot=0;gastos.forEach(g=>{const m=+g.monto||0;tot+=m;cat[g.categoria]=(cat[g.categoria]||0)+m;const k=g.categoria+' · '+g.sub;sub[k]=(sub[k]||0)+m;const q=qs[k]=qs[k]||{n:0,t:0,u:{}};q.t++;if(+g.cant){const [c,u]=base(+g.cant,g.unidad);q.n++;const z=q.u[u]=q.u[u]||{c:0,m:0};z.c+=c;z.m+=m}});
+  const qTxt=k=>{const q=qs[k];return Object.entries(q.u).map(([u,z])=>' · '+cantTxt(z.c,u)+' a '+porUni(z.m,z.c,u)).join('')+(q.n&&q.n<q.t?` (${q.n} de ${q.t} tickets con cantidad)`:'')};
   const naftaReal=gastos.filter(g=>g.categoria==='Vehículo'&&g.sub==='Nafta').reduce((x,g)=>x+(+g.monto||0),0);const nafta=naftaReal>0?0:naftaEst;
   if(nafta>0)cat['Nafta del reparto ('+km.toFixed(1).replace('.',',')+' km)']=nafta;
   const res=ven-tot-nafta;
   $('#gk').innerHTML=[['Vendido',money(ven)],['Gastos cargados',money(tot)],[naftaReal>0?'Nafta (tickets cargados)':'Nafta del reparto (estimada)',money(naftaReal>0?naftaReal:nafta)],['Resultado',money(res),1],['Margen',ven?Math.round(res/ven*100)+'%':'—'],['Tickets',gastos.length]].map(([x,y,c])=>`<div class="kpi ${c?'acc':''}"><span>${x}</span><b>${y}</b></div>`).join('');
   $('#gcat').innerHTML=bars(Object.entries(cat).sort((x,y)=>y[1]-x[1]).map(([k,v])=>[k,v,ven?Math.round(v/ven*100)+'% de lo vendido':'']),money);
-  $('#gsub').innerHTML=bars(Object.entries(sub).sort((x,y)=>y[1]-x[1]).slice(0,20).map(([k,v])=>[k.split(' · ')[1],v,k.split(' · ')[0]]),money,'g');
+  $('#gsub').innerHTML=bars(Object.entries(sub).sort((x,y)=>y[1]-x[1]).slice(0,20).map(([k,v])=>[k.split(' · ')[1],v,k.split(' · ')[0]+qTxt(k)]),money,'g');
   $('#provs').innerHTML=[...new Set(gastos.map(g=>g.proveedor).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('');
-  $('#glist').innerHTML=gastos.length?gastos.map(g=>`<article class="card" data-g="${esc(g.id)}"><div class="ch"><div class="who"><b>${esc(g.sub)} <small style="display:inline;color:var(--mut)">· ${esc(g.categoria)}</small></b><small>${dmy(g.fecha)} · ${esc(g.quien)}${g.proveedor?' · '+esc(g.proveedor):''}</small>${g.detalle?`<small>${esc(g.detalle)}</small>`:''}</div><div class="tot">${money(g.monto)}</div></div>
+  $('#glist').innerHTML=gastos.length?gastos.map(g=>`<article class="card" data-g="${esc(g.id)}"><div class="ch"><div class="who"><b>${esc(g.sub)} <small style="display:inline;color:var(--mut)">· ${esc(g.categoria)}</small></b><small>${dmy(g.fecha)} · ${esc(g.quien)}${g.proveedor?' · '+esc(g.proveedor):''}</small>${+g.cant?`<small style="color:var(--ink);font-weight:700">${esc(cantTxt(+g.cant,g.unidad))} · ${esc(porUni(+g.monto,+g.cant,g.unidad))}</small>`:''}${g.detalle?`<small>${esc(g.detalle)}</small>`:''}</div><div class="tot">${money(g.monto)}</div></div>
 <div class="row" style="justify-content:flex-end">${g.tiene_foto?'<button class="mini" data-a="ver" style="color:var(--g);font-weight:800">Ver ticket</button>':'<span class="note">Sin ticket</span>'}<button class="mini" data-a="edit">Editar</button><button class="mini" data-a="del">Borrar</button></div></article>`).join(''):'<div class="empty">No hay gastos cargados en este período.</div>'}
 function gOpen(g){gEdit=g?g.id:null;gFoto=undefined;$('#gtit').textContent=g?'EDITAR GASTO':'CARGAR GASTO';$('#gfe').value=g?.fecha||today();$('#gqu').value=g?.quien||ls.get('barda-quien')||'Ezequiel';
-  $('#gca').value=g?.categoria||'Verduras';fillSub(g?.sub);$('#gmo').value=g?.monto??'';$('#gde').value=g?.detalle||'';$('#gpr').value=g?.proveedor||'';$('#gfo').value='';$('#gfoi').textContent=g?.tiene_foto?'Ya tiene ticket. Si subís otro, lo reemplaza.':'';$('#dgas').showModal()}
+  $('#gca').value=g?.categoria||'Verduras';fillSub(g?.sub);$('#gmo').value=g?.monto??'';$('#gcn').value=+g?.cant?String(+g.cant).replace('.',','):'';$('#gun').value=g?.unidad||uniDe($('#gca').value,$('#gsu').value);gCuenta();$('#gde').value=g?.detalle||'';$('#gpr').value=g?.proveedor||'';$('#gfo').value='';$('#gfoi').textContent=g?.tiene_foto?'Ya tiene ticket. Si subís otro, lo reemplaza.':'';$('#dgas').showModal()}
 $('#gnew').onclick=()=>gOpen();$('#gno').onclick=()=>$('#dgas').close();
 function shrink(file){return new Promise((ok,no)=>{if(file.type==='application/pdf'){if(file.size>1.5e6)return no(new Error('pdf'));const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(file);return}
   const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const sc=Math.min(1,1400/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.72))};img.onerror=no;img.src=u})}
 $('#gfo').addEventListener('change',async()=>{const f=$('#gfo').files[0];if(!f)return;$('#gfoi').textContent='Preparando el archivo…';try{gFoto=await shrink(f);$('#gfoi').textContent='Ticket listo ('+Math.round(gFoto.length*.75/1024)+' KB).'}catch(e){gFoto=undefined;$('#gfo').value='';$('#gfoi').textContent='No se pudo usar ese archivo. Si es un PDF, que pese menos de 1,5 MB, o sacale una foto.'}});
-$('#fgas').addEventListener('submit',async e=>{e.preventDefault();ls.set('barda-quien',$('#gqu').value);$('#gok').disabled=true;
-  const p={fecha:$('#gfe').value,quien:$('#gqu').value,categoria:$('#gca').value,sub:$('#gsu').value,monto:+$('#gmo').value||0,detalle:$('#gde').value.trim(),proveedor:$('#gpr').value.trim()};
+$('#fgas').addEventListener('submit',async e=>{e.preventDefault();const cu=$('#gun').value,cn=leeCant($('#gcn').value,cu);if(Number.isNaN(cn)){gCuenta();$('#gcn').focus();return}ls.set('barda-quien',$('#gqu').value);$('#gok').disabled=true;
+  const p={fecha:$('#gfe').value,quien:$('#gqu').value,categoria:$('#gca').value,sub:$('#gsu').value,monto:+$('#gmo').value||0,detalle:$('#gde').value.trim(),proveedor:$('#gpr').value.trim(),cant:cn,unidad:cn?cu:''};
   if(gFoto)p.foto=gFoto;if(gEdit)p.id=gEdit;
   try{await rpc('barda_gasto_guardar',{p});$('#dgas').close();loadGas()}catch(err){setStatus('No se pudo guardar el gasto. Probá de nuevo.')}finally{$('#gok').disabled=false}});
 let gDel=null;
@@ -1369,7 +1383,7 @@ async function loadDiario(){
     return `<details class="card" style="margin-bottom:8px"><summary style="cursor:pointer;list-style:none"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b style="font:900 20px 'Barlow Condensed',sans-serif">${DIAN[x.getDay()]} ${dmy(f)}</b><b style="color:${+d.neto<0?'#b3261e':'var(--g)'}">${+d.neto<0?'−':'+'}${money(Math.abs(d.neto))}</b></div>
       <div class="note">${d.pedidos?d.pedidos+(d.pedidos>1?' pedidos':' pedido')+' · ':''}Ventas ${money(d.ventas)} · Gastos ${money(d.gastos)} · Acumulado <b>${money(d.acumulado)}</b>${d.movs.length?' · ↔ '+d.movs.length:''}${d.arqueos.length?' · 🧮':''}</div></summary>
       <div style="margin-top:8px;font-size:14px">
-      ${d.gastos_det.map(g=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px dotted #ddd"><span>${esc(g.cat)}${g.prov?' · '+esc(g.prov):''}<br><span class="note">${esc(g.det||'')} · pagó ${esc(g.quien)}${g.foto?' · 📎':''}</span></span><b>−${money(g.monto)}</b></div>`).join('')}
+      ${d.gastos_det.map(g=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px dotted #ddd"><span>${esc(g.sub&&!/^Otr[ao]$/.test(g.sub)?g.sub:g.cat)}${g.prov?' · '+esc(g.prov):''}<br><span class="note">${+g.cant?esc(cantTxt(+g.cant,g.uni))+' · ':''}${g.det?esc(g.det)+' · ':''}pagó ${esc(g.quien)}${g.foto?' · 📎':''}</span></span><b>−${money(g.monto)}</b></div>`).join('')}
       ${d.movs.map(m=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px dotted #ddd"><span>↔ ${esc(m.de)} le pasó a ${esc(m.a)}${m.det?'<br><span class="note">'+esc(m.det)+'</span>':''}</span><b>${money(m.monto)}</b></div>`).join('')}
       ${d.arqueos.map(a=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px dotted #ddd"><span>🧮 ${esc(a.socio)} contó la caja${a.nota?'<br><span class="note">'+esc(a.nota)+'</span>':''}</span><b>${money(a.monto)}</b></div>`).join('')}
       </div></details>`}).join(''):'<div class="empty">Todavía no hay movimientos.</div>';
