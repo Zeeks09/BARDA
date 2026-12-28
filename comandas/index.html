@@ -1070,12 +1070,13 @@ $('#cli').addEventListener('input',()=>{const v=$('#cli').value.trim().toLowerCa
   if(c&&!editId){if(!$('#tel').value&&c.tel)$('#tel').value=c.tel;if(!$('#dir').value&&c.dir)$('#dir').value=c.dir;$('#cinfo').textContent=`Ya pidió ${c.pedidos} ${+c.pedidos>1?'veces':'vez'} · último pedido ${dmy(c.ultimo)}`}else $('#cinfo').textContent=''});
 // ---------- Planes (packs y suscripción)
 let SUS=[];const plNom=p=>p.plan===20?'Suscripción mensual':'Pack '+p.plan;
-async function loadSus(){try{SUS=await rpc('barda_sus_listar',{})||[];renderSus()}catch(e){$('#susl').innerHTML='<div class="empty">No se pudieron cargar los planes.</div>'}}
+let CUP=null;
+async function loadSus(){try{SUS=await rpc('barda_sus_listar',{})||[];try{const r=await fetch(URL_+'barda_sus_cupos',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:'{}'});CUP=r.ok?await r.json():null}catch(e){CUP=null}renderSus()}catch(e){$('#susl').innerHTML='<div class="empty">No se pudieron cargar los planes.</div>'}}
 function renderSus(){
   const hoyI=iso(new Date()),T=SUS.flatMap(u=>u.planes.map(p=>({...p,u}))),venc=p=>p.vence&&p.vence<hoyI;
   const pe=T.filter(p=>p.estado==='pendiente'),ac=T.filter(p=>p.estado==='activa');
   $('#npl').textContent=pe.length?' ('+pe.length+')':'';
-  $('#skpis').innerHTML=[['Esperan pago',pe.length,pe.length?1:0],['Planes activos',ac.length],['Comidas que debemos',ac.filter(p=>!venc(p)).reduce((a,p)=>a+p.plan-p.usadas,0)]].map(([a,b,c])=>`<div class="kpi ${c?'acc':''}"><span>${a}</span><b>${b}</b></div>`).join('');
+  $('#skpis').innerHTML=[['Esperan pago',pe.length,pe.length?1:0],['Planes activos',ac.length],...(CUP?[['Lugares ocupados',`${CUP.max-CUP.quedan} de ${CUP.max}`]]:[]),['Comidas que debemos',ac.filter(p=>!venc(p)).reduce((a,p)=>a+p.plan-p.usadas,0)]].map(([a,b,c])=>`<div class="kpi ${c?'acc':''}"><span>${a}</span><b>${b}</b></div>`).join('');
   const wa=u=>{let t=String(u.tel).replace(/\D/g,'').slice(-10);return 'https://wa.me/549'+t};
   const card=p=>`<article class="card" data-p="${esc(p.id)}"><div class="ch"><div class="num">${p.estado==='activa'?p.plan-p.usadas:'$'}</div><div class="who"><b>${esc(p.u.nombre)}</b><small>${esc(plNom(p))} · ${p.mixto?'Platos y bowls':'Solo platos de fondo'}</small><small>${esc(p.u.tel)} · ${esc(p.u.dir)} · ${esc(p.u.email)}</small>${p.u.nota?`<small>${esc(p.u.nota)}</small>`:''}</div><div class="tot">${money(p.precio)}</div></div>
 ${p.estado==='activa'?`<div class="note">${p.usadas>=p.plan?'Usó todas sus comidas':`Le quedan <b>${p.plan-p.usadas}</b> de ${p.plan}`}${p.vence?` · ${venc(p)?'venció':'vence'} el ${dmy(p.vence)}`:''}${p.prox.length?'<br>'+p.prox.map(x=>`${dmy(x.fecha).slice(0,5)}: ${x.items.map(i=>`${i.cant} × ${esc(i.op||i.prod)}`).join(', ')}`).join('<br>'):''}</div>`:''}
