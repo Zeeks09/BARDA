@@ -817,7 +817,7 @@ input,select,textarea{width:100%;min-height:44px;border:2px solid var(--line);bo
 
 <main class="wrap">
 <div id="aviso" role="alert"></div>
-<nav><button data-v="pedidos" aria-current="page">Pedidos</button><button data-v="menu">Menú</button><button data-v="prod">Producción</button><button data-v="rep">Reparto</button><button data-v="cli">Clientes</button><button data-v="num">Números</button><button data-v="stk">Stock</button><button data-v="gas">Gastos</button><button data-v="caja">Caja</button></nav>
+<nav><button data-v="pedidos" aria-current="page">Pedidos</button><button data-v="menu">Menú</button><button data-v="prod">Producción</button><button data-v="rep">Reparto</button><button data-v="cli">Clientes</button><button data-v="sus">Planes<span id="npl"></span></button><button data-v="num">Números</button><button data-v="stk">Stock</button><button data-v="gas">Gastos</button><button data-v="caja">Caja</button></nav>
 <section id="v-pedidos" class="view on">
 <div class="big"><button class="add" id="nuevo">+ NUEVO PEDIDO</button></div>
 <div class="big" style="justify-content:flex-end;margin-top:-6px"><button class="ghost" id="imprimir" style="min-height:40px;font-size:14px">Imprimir comandas</button><button class="ghost" id="mover" style="min-height:40px;font-size:14px">Pasar este turno a otro día</button></div>
@@ -854,6 +854,10 @@ input,select,textarea{width:100%;min-height:44px;border:2px solid var(--line);bo
 <input id="cbus" type="search" placeholder="Buscar cliente, teléfono o dirección" aria-label="Buscar cliente" style="margin-bottom:10px;border:0">
 <div class="kpis" id="ckpis"></div>
 <div id="clis"></div>
+</section>
+<section id="v-sus" class="view">
+<div class="kpis" id="skpis"></div>
+<div id="susl"></div>
 </section>
 </main>
 <section id="v-num" class="view">
@@ -1016,7 +1020,7 @@ function render(){
   document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===turno));
   const L=cur();
   $('#lista').innerHTML=L.length?L.map(o=>`<article class="card" data-id="${esc(o.id)}">
-<div class="ch"><div class="num">${esc(o.num)}</div><div class="who"><b>${esc(o.cliente)}</b>${o.origen==='web'?'<span class="web">WEB</span>':''}<small>${esc(o.dir||'Sin dirección')}${o.tel?' · '+esc(o.tel):''}</small></div><div class="tot">${porPesar(o)?'<small style="display:block;font:700 13px Barlow,sans-serif;color:#b3261e">A pesar · estimado</small>':''}${money(o.total)}<br><button class="pill ${o.cobrado?'paid':'unpaid'}" data-a="cob">${o.cobrado?'Cobrado':'A cobrar'} · ${esc(o.pago)}</button></div></div>
+<div class="ch"><div class="num">${esc(o.num)}</div><div class="who"><b>${esc(o.cliente)}</b>${o.origen==='web'?'<span class="web">WEB</span>':/^sus/.test(o.origen||'')?'<span class="web">PLAN</span>':''}<small>${esc(o.dir||'Sin dirección')}${o.tel?' · '+esc(o.tel):''}</small></div><div class="tot">${porPesar(o)?'<small style="display:block;font:700 13px Barlow,sans-serif;color:#b3261e">A pesar · estimado</small>':''}${money(o.total)}<br><button class="pill ${o.cobrado?'paid':'unpaid'}" data-a="cob">${o.cobrado?'Cobrado':'A cobrar'} · ${esc(o.pago)}</button></div></div>
 <ul class="items">${(o.items||[]).map(i=>`<li><b>${esc(i.cant)}×</b>${esc(esKg(i,o.fecha)?corto(i.prod):i.prod)}${i.op?' · '+esc(i.op):''}${esKg(i,o.fecha)?(+i.peso?` · <span>${kgs(i.peso)} = ${money(val(i))}</span>`:' · <span style="color:#b3261e">falta pesar</span>'):''}</li>`).join('')}</ul>
 ${o.nota?`<div class="note">${esc(o.nota)}</div>`:''}
 <div class="row" style="margin-top:8px">${ESTADOS.map(e=>`<button class="pill ${o.estado===e?'on':''}" data-a="est" data-e="${e}">${e}</button>`).join('')}</div>
@@ -1024,7 +1028,7 @@ ${conPeso(o)?`<div class="row" style="margin-top:8px"><button class="pill" data-
 <div class="row" style="justify-content:flex-end"><button class="mini" data-a="imp">Imprimir</button><button class="mini" data-a="edit">Editar</button><button class="mini" data-a="del">Borrar</button></div>
 </article>`).join(''):`<div class="empty">No hay pedidos para este turno todavía.</div>`;
   const agg={};let pl=0,bw=0,so=0,ven=0,deb=0;
-  L.forEach(o=>{ven+=+o.total||0;if(!o.cobrado)deb+=+o.total||0;(o.items||[]).forEach(i=>{const k=i.prod+(i.op?' · '+i.op:'');agg[k]=(agg[k]||0)+(+i.cant||0);if(i.prod==='Plato de fondo')pl+=+i.cant;else if(i.prod.startsWith('Bowl'))bw+=+i.cant;else so+=+i.cant})});
+  L.forEach(o=>{ven+=+o.total||0;if(!o.cobrado)deb+=+o.total||0;if(o.origen==='sus-venta')return;(o.items||[]).forEach(i=>{const k=i.prod+(i.op?' · '+i.op:'');agg[k]=(agg[k]||0)+(+i.cant||0);if(i.prod==='Plato de fondo')pl+=+i.cant;else if(i.prod.startsWith('Bowl'))bw+=+i.cant;else so+=+i.cant})});
   $('#kpis').innerHTML=[['Comandas',L.length],['Platos (bandejas)',pl],['Bowls',bw],['Sorrentinos',so],['Ventas',money(ven),1],['Falta cobrar',money(deb)]].map(([a,b,c])=>`<div class="kpi ${c?'acc':''}"><span>${a}</span><b>${b}</b></div>`).join('');
   const ks=Object.keys(agg).sort();
   $('#armar').innerHTML=ks.length?ks.map(k=>{const[p,...r]=k.split(' · ');return `<div class="prow"><b>${agg[k]}</b><div>${esc(p)}${r.length?`<small>${esc(r.join(' · '))}</small>`:''}</div></div>`}).join(''):`<div class="empty">Sin pedidos: nada que armar.</div>`;
@@ -1064,6 +1068,25 @@ $('#clis').addEventListener('click',async e=>{const a=e.target.closest('article[
 $('#hcerrar').onclick=()=>$('#dhis').close();
 $('#cli').addEventListener('input',()=>{const v=$('#cli').value.trim().toLowerCase();const c=clientes.find(x=>x.cliente.toLowerCase()===v);
   if(c&&!editId){if(!$('#tel').value&&c.tel)$('#tel').value=c.tel;if(!$('#dir').value&&c.dir)$('#dir').value=c.dir;$('#cinfo').textContent=`Ya pidió ${c.pedidos} ${+c.pedidos>1?'veces':'vez'} · último pedido ${dmy(c.ultimo)}`}else $('#cinfo').textContent=''});
+// ---------- Planes (packs y suscripción)
+let SUS=[];const plNom=p=>p.plan===20?'Suscripción mensual':'Pack '+p.plan;
+async function loadSus(){try{SUS=await rpc('barda_sus_listar',{})||[];renderSus()}catch(e){$('#susl').innerHTML='<div class="empty">No se pudieron cargar los planes.</div>'}}
+function renderSus(){
+  const hoyI=iso(new Date()),T=SUS.flatMap(u=>u.planes.map(p=>({...p,u}))),venc=p=>p.vence&&p.vence<hoyI;
+  const pe=T.filter(p=>p.estado==='pendiente'),ac=T.filter(p=>p.estado==='activa');
+  $('#npl').textContent=pe.length?' ('+pe.length+')':'';
+  $('#skpis').innerHTML=[['Esperan pago',pe.length,pe.length?1:0],['Planes activos',ac.length],['Comidas que debemos',ac.filter(p=>!venc(p)).reduce((a,p)=>a+p.plan-p.usadas,0)]].map(([a,b,c])=>`<div class="kpi ${c?'acc':''}"><span>${a}</span><b>${b}</b></div>`).join('');
+  const wa=u=>{let t=String(u.tel).replace(/\D/g,'').slice(-10);return 'https://wa.me/549'+t};
+  const card=p=>`<article class="card" data-p="${esc(p.id)}"><div class="ch"><div class="num">${p.estado==='activa'?p.plan-p.usadas:'$'}</div><div class="who"><b>${esc(p.u.nombre)}</b><small>${esc(plNom(p))} · ${p.mixto?'Platos y bowls':'Solo platos de fondo'}</small><small>${esc(p.u.tel)} · ${esc(p.u.dir)} · ${esc(p.u.email)}</small>${p.u.nota?`<small>${esc(p.u.nota)}</small>`:''}</div><div class="tot">${money(p.precio)}</div></div>
+${p.estado==='activa'?`<div class="note">${p.usadas>=p.plan?'Usó todas sus comidas':`Le quedan <b>${p.plan-p.usadas}</b> de ${p.plan}`}${p.vence?` · ${venc(p)?'venció':'vence'} el ${dmy(p.vence)}`:''}${p.prox.length?'<br>'+p.prox.map(x=>`${dmy(x.fecha).slice(0,5)}: ${x.items.map(i=>`${i.cant} × ${esc(i.op||i.prod)}`).join(', ')}`).join('<br>'):''}</div>`:''}
+<div class="row" style="margin-top:8px">${p.estado==='pendiente'?'<button class="pill on" data-z="act">Ya pagó: activar</button>':''}<a class="pill" style="display:inline-flex;align-items:center;text-decoration:none" href="${wa(p.u)}" target="_blank" rel="noopener">WhatsApp</a><button class="pill" data-z="cer">${p.estado==='pendiente'?'Descartar':'Cerrar plan'}</button></div></article>`;
+  const sin=SUS.filter(u=>!u.planes.some(p=>p.estado!=='cerrada'));
+  $('#susl').innerHTML=(pe.length?'<h2>ESPERAN PAGO</h2>'+pe.map(card).join(''):'')+(ac.length?'<h2>ACTIVOS</h2>'+ac.map(card).join(''):'')+(sin.length?'<h2>CON USUARIO, SIN PLAN</h2>'+sin.map(u=>`<article class="card"><div class="who"><b>${esc(u.nombre)}</b><small>${esc(u.tel)} · ${esc(u.dir)}</small></div></article>`).join(''):'')||'<div class="empty">Todavía no hay planes. Los clientes los eligen en barda.neuzeker.com/suscripcion</div>'}
+$('#susl').addEventListener('click',async e=>{const b=e.target.closest('button[data-z]');if(!b)return;const id=b.closest('article').dataset.p,p=SUS.flatMap(u=>u.planes.map(x=>({...x,u}))).find(x=>x.id===id);if(!p)return;
+  try{
+    if(b.dataset.z==='act'){if(!confirm(`¿Ya cobraron ${money(p.precio)} de ${p.u.nombre}? Se activa el plan y la venta queda cargada hoy, cobrada por Richard.`))return;b.disabled=true;await rpc('barda_sus_activar',{p_id:id,p_precio:null,p_cobra:'Richard'});setStatus('Plan activado. Avisale por WhatsApp que ya puede cargar sus comidas.')}
+    else{if(!confirm(p.estado==='activa'?`¿Cerrar el plan de ${p.u.nombre}? Le quedan ${p.plan-p.usadas} comidas y no va a poder usarlas.`:'¿Descartar este plan sin pago?'))return;b.disabled=true;await rpc('barda_sus_cerrar',{p_id:id})}
+    await loadSus();load(true)}catch(err){b.disabled=false;setStatus('No se pudo guardar el cambio. Probá de nuevo.')}});
 // ---------- Números
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 function setPer(k){const d=new Date();let a=new Date(d);
@@ -1078,7 +1101,7 @@ async function loadNum(){
   let pl=0,bw=0,so=0,un=0,ven=0,deb=0;const prod={},op={},dia={},tur={},pag={};
   R.forEach(o=>{const t=+o.total||0;ven+=t;if(!o.cobrado)deb+=t;tur[o.turno]=(tur[o.turno]||0)+1;pag[o.pago]=(pag[o.pago]||0)+t;
     const D=dia[o.fecha]||(dia[o.fecha]={u:0,v:0,p:0});D.v+=t;D.p++;
-    (o.items||[]).forEach(i=>{const c=+i.cant||0;un+=c;D.u+=c;prod[i.prod]=prod[i.prod]||{c:0,v:0};prod[i.prod].c+=c;prod[i.prod].v+=(+i.peso||c)*(+i.precio||PR(i.prod,o.fecha));
+    (o.items||[]).forEach(i=>{const c=+i.cant||0;un+=c;D.u+=c;prod[i.prod]=prod[i.prod]||{c:0,v:0};prod[i.prod].c+=c;prod[i.prod].v+=(+i.peso||c)*(o.origen==='sus'?0:+i.precio||PR(i.prod,o.fecha));if(o.origen==='sus-venta'){un-=c;D.u-=c;return}
       if(i.prod==='Plato de fondo'){pl+=c;const k=(i.op||'Sin detalle').trim().toLowerCase();op[k]=(op[k]||0)+c}else if(i.prod.startsWith('Bowl'))bw+=c;else so+=c})});
   const dias=Object.keys(dia).length;let km=0;try{(await rpc('barda_recorridos_rango',{p_desde:a,p_hasta:h})||[]).forEach(x=>km+=+x.km)}catch(e){}
   const vis={};try{(await rpc('barda_visitas_rango',{p_desde:a,p_hasta:h})||[]).forEach(x=>vis[x.pagina]=+x.cant)}catch(e){}
@@ -1232,7 +1255,7 @@ $('#reparto').addEventListener('click',async e=>{const b=e.target.closest('butto
   const txt=b.dataset.w==='camino'?`¡Hola ${nom}! Somos de Barda: ya salimos para tu dirección con tu pedido 🛵 Sos la próxima parada, llegamos en unos minutos.\n${it}\n${cobro}`:`¡Hola ${nom}! Estoy en la puerta con tu pedido de Barda 🛎️\n${cobro}`;
   window.open('https://wa.me/'+waNum(o.tel)+'?text='+encodeURIComponent(txt),'_blank');
   if(b.dataset.w==='camino'&&o.estado!=='En camino'&&o.estado!=='Entregado'){o.estado='En camino';render();try{await rpc('barda_guardar',{p:{id:o.id,estado:'En camino'}})}catch(err){}}});
-function start(){loadCli();$('#login').style.display='none';clearInterval(poll);load();poll=setInterval(()=>{if(!document.hidden&&!$('#dlg').open)load(true);if(!document.hidden)chkWeb()},10000);chkWeb();loadEsp()}
+function start(){loadCli();loadSus();$('#login').style.display='none';clearInterval(poll);load();poll=setInterval(()=>{if(!document.hidden&&!$('#dlg').open)load(true);if(!document.hidden)chkWeb()},10000);chkWeb();loadEsp()}
 function logout(msg){clearInterval(poll);if(ses&&!msg)fetch(AUTH+'logout',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+ses.at}}).catch(()=>{});ses=null;ls.set('barda-ses',null);ls.set('barda-pin',null);docs=[];render();$('#login').style.display='flex';$('#lerr').textContent=msg||'';$('#lpass').value=''}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ses)load(true)});
 
@@ -1271,7 +1294,7 @@ $('#salir').onclick=()=>logout();
 
 $('#fecha').addEventListener('change',e=>{$('#rbox').style.display='none';lastRoute=null;fecha=e.target.value||today();docs=[];render();load()});
 document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{turno=b.dataset.t;ls.set('barda-turno',turno);render()});
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.removeAttribute('aria-current'));b.setAttribute('aria-current','page');document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));if(b.dataset.v==='cli')loadCli();if(b.dataset.v==='num'&&!$('#nd').value)setPer('sem');else if(b.dataset.v==='num')loadNum();if(b.dataset.v==='stk')loadStk();if(b.dataset.v==='menu')loadMenu();if(b.dataset.v==='caja')loadCaja();if(b.dataset.v==='gas'){if(!$('#gd').value)gPer('mes');else loadGas()}});
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.removeAttribute('aria-current'));b.setAttribute('aria-current','page');document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));if(b.dataset.v==='cli')loadCli();if(b.dataset.v==='sus')loadSus();if(b.dataset.v==='num'&&!$('#nd').value)setPer('sem');else if(b.dataset.v==='num')loadNum();if(b.dataset.v==='stk')loadStk();if(b.dataset.v==='menu')loadMenu();if(b.dataset.v==='caja')loadCaja();if(b.dataset.v==='gas'){if(!$('#gd').value)gPer('mes');else loadGas()}});
 
 
 /* ===== MENÚ SEMANAL Y PEDIDOS WEB ===== */
@@ -1465,9 +1488,11 @@ function itRow(i={prod:'Plato de fondo',op:'',cant:1}){
   d.innerHTML=`<select aria-label="Producto">${PROD.filter(([p])=>!/ · ½ kg$/.test(p)||p===i.prod).map(([p])=>`<option ${p===i.prod?'selected':''}>${esc(p)}</option>`).join('')}</select><input aria-label="Opción" list="ops" placeholder="Opción (ej.: milanesa de pollo)" value="${esc(i.op)}"><input aria-label="Cantidad" type="number" min="1" inputmode="numeric" value="${esc(i.cant)}"><button type="button" aria-label="Quitar">×</button>`;
   d._i=i;d.querySelector('button').onclick=()=>{d.remove();fsum()};d.oninput=fsum;$('#its').append(d);
 }
-function readItems(){return [...document.querySelectorAll('#its .it')].map(d=>{const[s,o,c]=d.querySelectorAll('select,input');const cant=Math.max(1,parseInt(c.value)||1),v=d._i||{},ig=v.prod===s.value;const r={prod:s.value,op:o.value.trim(),cant,precio:ig&&+v.precio?+v.precio:PR(s.value,fecha)};if(ig&&+v.peso&&+v.cant===cant)r.peso=+v.peso;return r})}
+function readItems(){return [...document.querySelectorAll('#its .it')].map(d=>{const[s,o,c]=d.querySelectorAll('select,input');const cant=Math.max(1,parseInt(c.value)||1),v=d._i||{},ig=v.prod===s.value;const r={prod:s.value,op:o.value.trim(),cant,precio:esSus?0:ig&&+v.precio?+v.precio:PR(s.value,fecha)};if(ig&&v.vars&&v.op===o.value.trim())r.vars=v.vars;if(ig&&+v.peso&&+v.cant===cant)r.peso=+v.peso;return r})}
 function fsum(){const I=readItems(),t=I.reduce((a,i)=>a+val(i),0);$('#fsum').textContent=(I.some(i=>esKg(i,editId?$('#ffe').value:fecha)&&!i.peso)?'Estimado (falta pesar): ':'Total: ')+money(t)}
+let esSus=false;
 function openForm(o){
+  esSus=o?.origen==='sus';if(o?.pago&&![...$('#pago').options].some(x=>x.value===o.pago))$('#pago').add(new Option(o.pago));
   editId=o?o.id:null;$('#ftit').textContent=o?'EDITAR COMANDA '+o.num:'NUEVO PEDIDO · '+turno.toUpperCase();
   $('#cli').value=o?.cliente||'';$('#tel').value=o?.tel||'';$('#dir').value=o?.dir||'';$('#pago').value=o?.pago||'Transferencia';$('#nota').value=o?.nota||'';$('#cob').checked=!!o?.cobrado;$('#cobq').value=o?.cobra||ls.get('barda-cobra')||'Richard';
   $('#mv').style.display=o?'grid':'none';if(o){$('#ffe').value=o.fecha;$('#ftu').value=o.turno}
