@@ -1237,7 +1237,7 @@ function logout(msg){clearInterval(poll);if(ses&&!msg)fetch(AUTH+'logout',{metho
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ses)load(true)});
 
 function setModo(m){modo=m;const c=m==='crear';$('#lbtn').textContent=c?'MANDARME EL LINK':'ENTRAR';$('#lmodo').textContent=c?'Ya tengo contraseña: entrar':'Crear mi contraseña o me la olvidé';
-  $('#lsub').textContent=c?'Poné tu mail y te mandamos un link. Abrilo en este dispositivo y elegís la contraseña.':'Entrá con tu mail.';$('#lpass').hidden=c;document.querySelector('label[for=lpass]').hidden=c;$('#lerr').textContent=''}
+  $('#lsub').textContent=c?'Poné tu mail y te mandamos un link. Abrilo en este dispositivo y elegís la contraseña.':'Entrá con tu mail.';$('#lpass').hidden=c;document.querySelector('label[for=lpass]').style.display=c?'none':'';$('#lerr').textContent=''}
 const mailSes=()=>{try{return JSON.parse(decodeURIComponent(escape(atob(ses.at.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))))).email||''}catch(e){return ses?.mail||''}};
 function abrirClave(){$('#fcla').reset();$('#clm').value=mailSes();$('#cle').textContent='';$('#clk').disabled=false;$('#cln').textContent='Ahora no';$('#dcla').showModal()}
 $('#clave').onclick=abrirClave;$('#cln').onclick=()=>$('#dcla').close();
