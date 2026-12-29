@@ -328,11 +328,20 @@ function listo(r,nom){
   $('#otro').onclick=()=>{cart={};sinP=[];fcart={};s.hidden=true;$('#paso1').hidden=false;$('#bar').hidden=false;render();scrollTo(0,0)};
   scrollTo(0,0);
 }
+/* Si la base no responde, se pide por WhatsApp */
+function sinWeb(){
+  const a=arAhora(),h29=a.fecha==='2026-12-29',M=h29&&a.hora<10,E=h29&&a.hora<12,it=(t,p)=>`<li><b>${t}</b> · ${p}</li>`;
+  ESP=[];renderModos();$('#secDia').hidden=true;$('#bar').hidden=true;$('#aviso').innerHTML='';$('#h2menu').innerHTML='Hoy pedí por <span>WhatsApp</span>';
+  let x=$('#menu').nextElementSibling;while(x){x.hidden=true;x.style.display='none';x=x.nextElementSibling}
+  $('#menu').innerHTML=waBox('La página está en pausa por un rato','Mandanos tu pedido por WhatsApp con nombre, dirección y qué querés. Te lo confirmamos por ahí.','¡Hola Barda! Quiero hacer un pedido. Nombre: . Dirección: . Pedido: ')
+   +(M?`<h2>Menú de <span>hoy</span></h2><p>Pedidos hasta las 10 h, reparto de 13 a 15 h, envío incluido.</p><ul>${it('Arroz primavera con albóndigas de carne','$14.500')}${it('Bowl Barda','$15.500')}</ul>`:'')
+   +(E?`<h2>Especial <span>Año Nuevo</span></h2><p>Pedidos hasta hoy a las 12 h, entrega el jueves 31/12 de 16 a 20 h. Precio por kilo, mínimo 1 kg.</p><ul>${it('Vitel toné','$28.500')}${it('Arrollado de pollo especial Barda','$25.000')}${it('Torre Barda, con lomo o vegetariana','$22.500')}</ul>`:'')}
+const corta=(p,ms)=>Promise.race([p,new Promise((_,n)=>setTimeout(()=>n(new Error('tarda')),ms))]);
 (async()=>{
-  try{ESP=await call('barda_especiales_web').catch(()=>[])||[];ESP.forEach(e=>{e.productos=e.productos||[]});}catch(_){ESP=[]}
-  try{dias=await call('barda_menu_web');dias.forEach(d=>{d.fecha=String(d.fecha).slice(0,10);d.cierre=String(d.cierre||'10:00')});
+  try{ESP=await corta(call('barda_especiales_web'),8000).catch(()=>[])||[];ESP.forEach(e=>{e.productos=e.productos||[]});}catch(_){ESP=[]}
+  try{dias=await corta(call('barda_menu_web'),8000);dias.forEach(d=>{d.fecha=String(d.fecha).slice(0,10);d.cierre=String(d.cierre||'10:00')});
     const qs=new URLSearchParams(location.search),q=qs.get('dia'),qe=qs.get('especial');if(qe&&fiestasAbiertas().some(([k])=>k===qe))modo=qe;dia=dias.find(d=>d.fecha===q)||dias[0]||null;turno=dia?dia.turnos[0]:null;render()}
-  catch(e){renderModos();$('#menu').innerHTML=`<div class="empty">${esc(e.message)}</div>`}
+  catch(e){sinWeb()}
 })();
 </script>
 </body>
